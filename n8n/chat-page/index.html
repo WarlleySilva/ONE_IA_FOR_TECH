@@ -39,10 +39,34 @@ const historicoEl = document.getElementById('historico');
 const form = document.getElementById('form-pergunta');
 const input = document.getElementById('input-pergunta');
 
-let sessaoId = localStorage.getItem('agente_sessao_id');
+// o N8N responde os webhooks com Content-Security-Policy "sandbox" sem
+// allow-same-origin, o que faz o browser lancar SecurityError so de tocar em
+// localStorage - sem o try/catch aqui, esse erro (fora de qualquer funcao) para a
+// execucao do script inteiro e nem o listener do formulario chega a ser registrado.
+function armazenamentoDisponivel() {
+  try {
+    localStorage.setItem('__teste__', '1');
+    localStorage.removeItem('__teste__');
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+const TEM_LOCALSTORAGE = armazenamentoDisponivel();
+
+function obterSessaoSalva() {
+  return TEM_LOCALSTORAGE ? localStorage.getItem('agente_sessao_id') : null;
+}
+
+function salvarSessao(id) {
+  if (TEM_LOCALSTORAGE) localStorage.setItem('agente_sessao_id', id);
+}
+
+let sessaoId = obterSessaoSalva();
 if (!sessaoId) {
   sessaoId = crypto.randomUUID();
-  localStorage.setItem('agente_sessao_id', sessaoId);
+  salvarSessao(sessaoId);
 }
 
 function adicionarMensagem(texto, tipo) {
@@ -104,7 +128,7 @@ form.addEventListener('submit', async function (ev) {
     div.innerHTML = dado.resposta.replace(/\n/g, '<br>') + renderizarFontes(dado.fontes);
     adicionarFeedback(div, dado.interacao_id);
     sessaoId = dado.sessao_id || sessaoId;
-    localStorage.setItem('agente_sessao_id', sessaoId);
+    salvarSessao(sessaoId);
   } catch (e) {
     carregando.textContent = 'Erro ao consultar o agente (' + e.message + '). Tente novamente.';
   }
