@@ -9,6 +9,7 @@ from oci.generative_ai_inference.models import (
     EmbedTextDetails,
     GenericChatRequest,
     OnDemandServingMode,
+    RerankTextDetails,
     SystemMessage,
     TextContent,
     UserMessage,
@@ -55,6 +56,30 @@ def gerar_embeddings(
     )
     resposta = cliente.embed_text(embed_text_details=detalhes)
     return resposta.data.embeddings
+
+
+def rerank(
+    pergunta: str,
+    documentos: list[str],
+    top_n: int | None = None,
+    model_id: str | None = None,
+) -> list[dict]:
+    """Reranqueia os candidatos da busca vetorial (Card 4): reavalia cada documento
+    contra a pergunta completa com um modelo mais lento e mais preciso que a busca
+    por cosseno, retornando (index, relevance_score) ordenados por relevancia real."""
+    cliente = _obter_cliente()
+    detalhes = RerankTextDetails(
+        input=pergunta,
+        documents=documentos,
+        top_n=top_n or len(documentos),
+        serving_mode=OnDemandServingMode(model_id=model_id or config.OCI_RERANK_MODEL_ID),
+        compartment_id=config.OCI_COMPARTMENT_ID,
+    )
+    resposta = cliente.rerank_text(rerank_text_details=detalhes)
+    return [
+        {"index": item.index, "relevance_score": item.relevance_score}
+        for item in resposta.data.document_ranks
+    ]
 
 
 def _mensagem_oci(mensagem: dict):

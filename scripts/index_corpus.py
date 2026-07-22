@@ -53,10 +53,6 @@ def gravar_chunk(cur, chunk: dict, vetor: list[float]) -> None:
              formato, fonte_origem, status, ultima_atualizacao, localizacao,
              chunk_index, estrategia_chunking)
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (chunk_id) DO UPDATE SET
-            texto = EXCLUDED.texto,
-            embedding = EXCLUDED.embedding,
-            criado_em = now()
         """,
         (
             chunk["chunk_id"], chunk["texto"], str(vetor), m["arquivo"], m["categoria"],
@@ -64,6 +60,14 @@ def gravar_chunk(cur, chunk: dict, vetor: list[float]) -> None:
             m["ultima_atualizacao"], m["localizacao"], m["chunk_index"], m["estrategia_chunking"],
         ),
     )
+
+
+def remover_chunks_existentes(cur, caminho_relativo: str) -> None:
+    """Reindexacao e feita como 'apagar e reinserir' por arquivo, nao upsert por
+    chunk_id: como o id de um chunk depende so de (arquivo, posicao), uma mudanca na
+    estrutura do documento (ex: nova secao no meio) desalinharia metadados antigos
+    de linhas que sobrariam com o texto novo em posicoes deslocadas."""
+    cur.execute("DELETE FROM document_chunks WHERE arquivo = %s", (caminho_relativo,))
 
 
 def main():
@@ -90,6 +94,7 @@ def main():
         caminho_relativo = str(caminho.relative_to(DOCS_DIR)).replace("\\", "/")
         chunks = extrair_chunks(caminho, caminho_relativo)
 
+        remover_chunks_existentes(cur, caminho_relativo)
         for chunk in chunks:
             vetor = gerar_embedding(chunk["texto"])
             gravar_chunk(cur, chunk, vetor)

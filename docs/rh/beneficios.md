@@ -11,6 +11,9 @@
 | Licença maternidade | 6 meses (estendida) | Conforme lei + adesão Empresa Cidadã |
 | Licença paternidade | 20 dias (estendida) | Conforme lei + adesão Empresa Cidadã |
 
+## Descanso remunerado anual
+Todo colaborador tem direito a 30 dias corridos de afastamento com remuneração integral a cada 12 meses trabalhados, conforme a CLT. O período pode ser dividido em até 3 blocos ao longo do ano, mediante acordo prévio com o gestor direto, sendo pelo menos um dos blocos com no mínimo 14 dias corridos. O agendamento deve ser feito no sistema Notus com pelo menos 30 dias de antecedência.
+
 ## Como solicitar reembolsos
 Reembolsos de auxílio home office e outras despesas aprovadas devem ser lançados no sistema interno "Notus" até o dia 25 de cada mês, com nota fiscal anexada.
 

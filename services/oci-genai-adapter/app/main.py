@@ -38,6 +38,13 @@ class EmbeddingsRequest(BaseModel):
     input_type: str | None = None  # SEARCH_DOCUMENT (default) ou SEARCH_QUERY
 
 
+class RerankRequest(BaseModel):
+    model: str | None = None
+    query: str
+    documents: list[str]
+    top_n: int | None = None
+
+
 @app.get("/health")
 def health():
     return {
@@ -99,4 +106,23 @@ def embeddings(req: EmbeddingsRequest):
             for i, vetor in enumerate(vetores)
         ],
         "usage": {"prompt_tokens": 0, "total_tokens": 0},
+    }
+
+
+@app.post("/v1/rerank")
+def rerank(req: RerankRequest):
+    try:
+        resultados = oci_client.rerank(
+            pergunta=req.query,
+            documentos=req.documents,
+            top_n=req.top_n,
+            model_id=req.model,
+        )
+    except Exception as exc:
+        logging.exception("Falha ao chamar OCI Generative AI (rerank)")
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return {
+        "model": req.model or config.OCI_RERANK_MODEL_ID,
+        "results": resultados,
     }
