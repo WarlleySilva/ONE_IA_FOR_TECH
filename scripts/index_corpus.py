@@ -24,7 +24,7 @@ PG_DSN = os.environ["PG_DSN"]  # ex: "host=rag-postgres dbname=agente_rag user=a
 
 DOCS_DIR = Path(os.environ.get("DOCS_DIR", "/docs"))
 FORMATOS_SUPORTADOS = {".pdf", ".docx", ".xlsx", ".pptx", ".md", ".csv", ".json", ".html", ".htm"}
-ARQUIVOS_IGNORADOS = {"CATALOGO.md", "catalogo.csv"}
+ARQUIVOS_IGNORADOS = {"CATALOGO.md", "catalogo.csv", "contatos_areas.csv"}
 
 
 def extrair_chunks(caminho_absoluto: Path, caminho_relativo: str) -> list[dict]:
