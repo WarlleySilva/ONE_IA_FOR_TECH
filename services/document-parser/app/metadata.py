@@ -6,8 +6,19 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_CATALOGO = Path(__file__).resolve().parents[3] / "docs" / "catalogo.csv"
-CATALOGO_CSV_PATH = Path(os.environ.get("CATALOGO_CSV_PATH", str(_DEFAULT_CATALOGO)))
+def _resolver_catalogo_padrao() -> Path:
+    """Em checkout local o catalogo fica em <repo>/docs/catalogo.csv (3 niveis acima
+    deste arquivo). Dentro do container a arvore e mais rasa, entao cai para /docs
+    (caminho de montagem padrao deste servico) quando parents[3] nao existir."""
+    caminhos = Path(__file__).resolve().parents
+    if len(caminhos) > 3:
+        candidato = caminhos[3] / "docs" / "catalogo.csv"
+        if candidato.exists():
+            return candidato
+    return Path("/docs/catalogo.csv")
+
+
+CATALOGO_CSV_PATH = Path(os.environ.get("CATALOGO_CSV_PATH", str(_resolver_catalogo_padrao())))
 
 CAMPOS_CATALOGO = ["categoria", "area_responsavel", "formato", "fonte_origem", "status", "ultima_atualizacao"]
 
