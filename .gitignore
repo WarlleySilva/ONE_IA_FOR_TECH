@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Env / secrets
+.env
+*.env.local
+
+# Node
+node_modules/
+
+# OS
+.DS_Store
+
+# Vector store / dados locais gerados
+*.sqlite3
+chroma_db/
+
+# Editor
+.vscode/
+.idea/

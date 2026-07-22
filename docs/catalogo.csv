@@ -1,0 +1,16 @@
+arquivo,categoria,area_responsavel,formato,fonte_origem,status,ultima_atualizacao
+rh/politica-onboarding.md,Recursos Humanos,RH,Markdown,Wiki interno de RH,Oficial vigente,2026-06-01
+rh/beneficios.md,Recursos Humanos,RH,Markdown,Wiki interno de RH,Oficial vigente,2026-06-01
+financeiro/dre_2025.csv,Financeiro e Contabil,Financeiro,CSV,ERP interno (exportacao),Oficial vigente,2026-01-10
+financeiro/politica_despesas.pdf,Financeiro e Contabil,Financeiro,PDF,Documento assinado pela diretoria,Oficial vigente,2025-11-20
+operacional/manual_atendimento.md,Operacional,Atendimento ao Cliente,Markdown,Wiki interno de Operacoes,Oficial vigente,2026-03-15
+estrategico/okrs_2026.md,Estrategico,Diretoria/Estrategia,Markdown,Planejamento estrategico anual,Oficial vigente,2026-01-05
+legal/nda_padrao.md,Legal e Compliance,Juridico,Markdown,Repositorio juridico,Oficial vigente,2025-09-01
+legal/contrato_prestacao_servicos.docx,Legal e Compliance,Juridico,Word (DOCX),Repositorio juridico,Modelo padrao,2025-09-01
+marketing/tabela_precos.csv,Marketing e Comercial,Comercial,CSV,CRM interno (exportacao),Oficial vigente,2026-05-01
+marketing/pitch_deck.pptx,Marketing e Comercial,Marketing,PowerPoint (PPTX),Time de Marketing,Oficial vigente,2026-04-10
+dados_sistemas/api_endpoints.json,Dados e Sistemas,Tecnologia/Engenharia,JSON,Documentacao tecnica de APIs,Oficial vigente,2026-06-20
+dados_sistemas/base_clientes.xlsx,Dados e Sistemas,Comercial/Dados,Excel (XLSX),CRM interno (exportacao),Amostra anonimizada,2026-07-01
+qualidade/checklist_auditoria.md,Qualidade,Qualidade/Compliance,Markdown,Relatorio de auditoria interna,Oficial vigente,2026-01-20
+comunicacao/comunicado_interno.md,Comunicacao Interna,Comunicacao Interna,Markdown,Intranet,Oficial vigente,2026-07-15
+comunicacao/newsletter_julho2026.html,Comunicacao Interna,Comunicacao Interna,HTML,Intranet,Oficial vigente,2026-07-20

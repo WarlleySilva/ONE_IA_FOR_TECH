@@ -1,0 +1,46 @@
+{
+  "api_nome": "Alura Corp Internal API",
+  "versao": "v2",
+  "base_url": "https://api.internal.aluracorp.com.br/v2",
+  "autenticacao": {
+    "tipo": "OAuth2 Client Credentials",
+    "endpoint_token": "/oauth/token",
+    "escopo_padrao": "read:internal"
+  },
+  "endpoints": [
+    {
+      "path": "/colaboradores/{id}",
+      "metodo": "GET",
+      "descricao": "Retorna dados cadastrais de um colaborador (RH)",
+      "sistema_dono": "RH - Sistema Notus"
+    },
+    {
+      "path": "/financeiro/dre",
+      "metodo": "GET",
+      "descricao": "Retorna a demonstracao de resultados por trimestre",
+      "sistema_dono": "Financeiro - ERP interno"
+    },
+    {
+      "path": "/clientes",
+      "metodo": "GET",
+      "descricao": "Lista a base de clientes ativos e seus planos",
+      "sistema_dono": "Comercial - CRM interno"
+    },
+    {
+      "path": "/tickets",
+      "metodo": "POST",
+      "descricao": "Cria um novo chamado de suporte ao cliente",
+      "sistema_dono": "Operacional - Notus Helpdesk"
+    },
+    {
+      "path": "/n8n/webhook/agente-chat",
+      "metodo": "POST",
+      "descricao": "Webhook publico do agente de IA corporativo (chat)",
+      "sistema_dono": "Tecnologia - N8N"
+    }
+  ],
+  "ambientes": {
+    "producao": "https://api.internal.aluracorp.com.br/v2",
+    "homologacao": "https://api-hml.internal.aluracorp.com.br/v2"
+  }
+}
