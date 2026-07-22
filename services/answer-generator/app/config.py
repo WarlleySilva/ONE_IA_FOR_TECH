@@ -2,6 +2,7 @@ import os
 
 RETRIEVER_URL = os.environ.get("RETRIEVER_URL", "http://retriever:8020")
 OCI_ADAPTER_URL = os.environ.get("OCI_ADAPTER_URL", "http://oci-genai-adapter:8010")
+PG_DSN = os.environ["PG_DSN"]
 
 TOP_K_BUSCA_PADRAO = int(os.environ.get("TOP_K_BUSCA", "20"))
 TOP_K_FINAL_PADRAO = int(os.environ.get("TOP_K_FINAL", "5"))

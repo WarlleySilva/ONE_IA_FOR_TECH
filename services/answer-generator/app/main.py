@@ -1,10 +1,13 @@
 import logging
+import time
+import uuid
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from . import config
 from .generation import gerar_resposta
+from .historico import registrar_feedback, registrar_interacao
 
 logging.basicConfig(level=logging.INFO)
 
@@ -15,18 +18,25 @@ app = FastAPI(
         "(Card 4) ao LLM, exige citacao por numero de trecho para validar que a resposta "
         "tem respaldo real na base (sem alucinacao de fonte), aplica um limiar de "
         "confianca sobre o score de rerank e recorre a uma resposta de fallback com "
-        "sugestao de contato da area quando a base nao cobre a pergunta."
+        "sugestao de contato da area quando a base nao cobre a pergunta. Tambem registra "
+        "cada interacao (Card 6: monitoramento de qualidade e feedback do colaborador)."
     ),
-    version="1.0.0",
+    version="1.1.0",
 )
 
 
 class AnswerRequest(BaseModel):
     pergunta: str
+    sessao_id: str | None = None
     categoria: str | None = None
     status: str | None = None
     top_k_busca: int | None = None
     top_k_final: int | None = None
+
+
+class FeedbackRequest(BaseModel):
+    interacao_id: int
+    avaliacao: str
 
 
 @app.get("/health")
@@ -36,6 +46,7 @@ def health():
 
 @app.post("/answer")
 def answer(req: AnswerRequest):
+    inicio = time.monotonic()
     try:
         resultado = gerar_resposta(
             pergunta=req.pergunta,
@@ -48,4 +59,30 @@ def answer(req: AnswerRequest):
         logging.exception("Falha na camada de geracao")
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    return resultado
+    tempo_resposta_ms = int((time.monotonic() - inicio) * 1000)
+    sessao_id = req.sessao_id or str(uuid.uuid4())
+
+    try:
+        interacao_id = registrar_interacao(sessao_id, req.pergunta, resultado, tempo_resposta_ms)
+    except Exception:
+        logging.exception("Falha ao registrar interacao no historico (resposta segue normalmente)")
+        interacao_id = None
+
+    return {**resultado, "sessao_id": sessao_id, "interacao_id": interacao_id}
+
+
+@app.post("/feedback")
+def feedback(req: FeedbackRequest):
+    if req.avaliacao not in ("positivo", "negativo"):
+        raise HTTPException(status_code=422, detail="avaliacao deve ser 'positivo' ou 'negativo'")
+
+    try:
+        atualizado = registrar_feedback(req.interacao_id, req.avaliacao)
+    except Exception as exc:
+        logging.exception("Falha ao registrar feedback")
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    if not atualizado:
+        raise HTTPException(status_code=404, detail="interacao_id nao encontrado")
+
+    return {"status": "ok"}
