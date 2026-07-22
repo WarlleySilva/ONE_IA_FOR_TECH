@@ -39,7 +39,9 @@ def main():
         "name": workflow["name"],
         "nodes": workflow["nodes"],
         "connections": workflow["connections"],
-        "settings": workflow["settings"],
+        # o GET devolve settings com campos extras (availableInMCP, binaryMode...)
+        # que o PUT rejeita com 400 "must NOT have additional properties"
+        "settings": {"executionOrder": workflow["settings"].get("executionOrder", "v1")},
     }
     resp = requests.put(f"{N8N_BASE_URL}/api/v1/workflows/{WORKFLOW_ID}", headers=HEADERS, data=json.dumps(body))
     resp.raise_for_status()

@@ -11,7 +11,7 @@
       "typeVersion": 2.1,
       "position": [
         0,
-        0
+        160
       ],
       "id": "be89bbad-7bb9-4fc4-ab19-c3fb81c0d511",
       "name": "Webhook - Pagina",
@@ -20,7 +20,7 @@
     {
       "parameters": {
         "respondWith": "text",
-        "responseBody": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Agente de IA Corporativo — Alura Corp</title>\n<style>\n  :root { color-scheme: light dark; }\n  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; }\n  header { text-align: center; margin-bottom: 8px; }\n  .aviso { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 6px;\n           padding: 8px 12px; font-size: 14px; text-align: center; margin-bottom: 16px; }\n  #historico { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-height: 200px; }\n  .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; }\n  .msg.usuario { align-self: flex-end; background: #0d6efd; color: #fff; }\n  .msg.agente { align-self: flex-start; background: #f1f1f1; color: #111; }\n  .fontes { margin-top: 8px; font-size: 12px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }\n  .fontes ul { margin: 4px 0 0; padding-left: 18px; }\n  .feedback { margin-top: 8px; display: flex; gap: 8px; }\n  .feedback button { border: none; background: none; cursor: pointer; font-size: 16px; opacity: 0.45; }\n  .feedback button.marcado { opacity: 1; }\n  form { display: flex; gap: 8px; }\n  input[type=text] { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }\n  button[type=submit] { padding: 10px 16px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }\n  .carregando { opacity: 0.6; font-style: italic; }\n</style>\n</head>\n<body>\n<header><h2>🤖 Agente de IA Corporativo — Alura Corp</h2></header>\n<div class=\"aviso\">Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>\n<div id=\"historico\"></div>\n<form id=\"form-pergunta\">\n  <input type=\"text\" id=\"input-pergunta\" placeholder=\"Digite sua pergunta...\" autocomplete=\"off\" required>\n  <button type=\"submit\">Enviar</button>\n</form>\n\n<script>\nconst historicoEl = document.getElementById('historico');\nconst form = document.getElementById('form-pergunta');\nconst input = document.getElementById('input-pergunta');\n\n// o N8N responde os webhooks com Content-Security-Policy \"sandbox\" sem\n// allow-same-origin, o que faz o browser lancar SecurityError so de tocar em\n// localStorage - sem o try/catch aqui, esse erro (fora de qualquer funcao) para a\n// execucao do script inteiro e nem o listener do formulario chega a ser registrado.\nfunction armazenamentoDisponivel() {\n  try {\n    localStorage.setItem('__teste__', '1');\n    localStorage.removeItem('__teste__');\n    return true;\n  } catch (e) {\n    return false;\n  }\n}\n\nconst TEM_LOCALSTORAGE = armazenamentoDisponivel();\n\nfunction obterSessaoSalva() {\n  return TEM_LOCALSTORAGE ? localStorage.getItem('agente_sessao_id') : null;\n}\n\nfunction salvarSessao(id) {\n  if (TEM_LOCALSTORAGE) localStorage.setItem('agente_sessao_id', id);\n}\n\nlet sessaoId = obterSessaoSalva();\nif (!sessaoId) {\n  sessaoId = crypto.randomUUID();\n  salvarSessao(sessaoId);\n}\n\nfunction adicionarMensagem(texto, tipo) {\n  const div = document.createElement('div');\n  div.className = 'msg ' + tipo;\n  div.textContent = texto;\n  historicoEl.appendChild(div);\n  historicoEl.scrollTop = historicoEl.scrollHeight;\n  return div;\n}\n\nfunction renderizarFontes(fontes) {\n  if (!fontes || !fontes.length) return '';\n  const itens = fontes.map(function (f) {\n    return '<li>' + f.arquivo + ' — ' + f.categoria + ' (' + f.localizacao + ', atualizado em ' + f.ultima_atualizacao + ')</li>';\n  }).join('');\n  return '<div class=\"fontes\"><strong>Fontes:</strong><ul>' + itens + '</ul></div>';\n}\n\nfunction adicionarFeedback(container, interacaoId) {\n  if (!interacaoId) return;\n  const div = document.createElement('div');\n  div.className = 'feedback';\n  div.innerHTML = '<button data-v=\"positivo\" title=\"Resposta util\">👍</button><button data-v=\"negativo\" title=\"Resposta ruim\">👎</button>';\n  div.querySelectorAll('button').forEach(function (btn) {\n    btn.addEventListener('click', async function () {\n      div.querySelectorAll('button').forEach(function (b) { b.classList.remove('marcado'); });\n      btn.classList.add('marcado');\n      await fetch('/webhook/agente-feedback', {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ interacao_id: interacaoId, avaliacao: btn.dataset.v })\n      });\n    });\n  });\n  container.appendChild(div);\n}\n\nform.addEventListener('submit', async function (ev) {\n  ev.preventDefault();\n  const pergunta = input.value.trim();\n  if (!pergunta) return;\n  adicionarMensagem(pergunta, 'usuario');\n  input.value = '';\n  const carregando = adicionarMensagem('Consultando os documentos...', 'agente carregando');\n\n  try {\n    const resp = await fetch('/webhook/agente-perguntar', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId })\n    });\n    const dado = await resp.json();\n    if (!resp.ok || typeof dado.resposta !== 'string') {\n      throw new Error(dado.message || ('HTTP ' + resp.status));\n    }\n    carregando.remove();\n    const div = adicionarMensagem('', 'agente');\n    div.innerHTML = dado.resposta.replace(/\\n/g, '<br>') + renderizarFontes(dado.fontes);\n    adicionarFeedback(div, dado.interacao_id);\n    sessaoId = dado.sessao_id || sessaoId;\n    salvarSessao(sessaoId);\n  } catch (e) {\n    carregando.textContent = 'Erro ao consultar o agente (' + e.message + '). Tente novamente.';\n  }\n});\n</script>\n</body>\n</html>\n",
+        "responseBody": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Agente de IA Corporativo — Alura Corp</title>\n<style>\n  :root { color-scheme: light dark; }\n  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; }\n  header { text-align: center; margin-bottom: 8px; }\n  .aviso { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 6px;\n           padding: 8px 12px; font-size: 14px; text-align: center; margin-bottom: 16px; }\n  #historico { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-height: 200px; }\n  .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; }\n  .msg.usuario { align-self: flex-end; background: #0d6efd; color: #fff; }\n  .msg.agente { align-self: flex-start; background: #f1f1f1; color: #111; }\n  .fontes { margin-top: 8px; font-size: 12px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }\n  .fontes ul { margin: 4px 0 0; padding-left: 18px; }\n  .feedback { margin-top: 8px; display: flex; gap: 8px; }\n  .feedback button { border: none; background: none; cursor: pointer; font-size: 16px; opacity: 0.45; }\n  .feedback button.marcado { opacity: 1; }\n  form { display: flex; gap: 8px; }\n  input[type=text] { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }\n  button[type=submit] { padding: 10px 16px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }\n  .carregando { opacity: 0.6; font-style: italic; }\n</style>\n</head>\n<body>\n<header><h2>🤖 Agente de IA Corporativo — Alura Corp</h2></header>\n<div class=\"aviso\">Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>\n<div id=\"historico\"></div>\n<form id=\"form-pergunta\">\n  <input type=\"text\" id=\"input-pergunta\" placeholder=\"Digite sua pergunta...\" autocomplete=\"off\" required>\n  <button type=\"submit\">Enviar</button>\n</form>\n\n<script>\nconst historicoEl = document.getElementById('historico');\nconst form = document.getElementById('form-pergunta');\nconst input = document.getElementById('input-pergunta');\n\n// o N8N responde os webhooks com Content-Security-Policy \"sandbox\" sem\n// allow-same-origin, o que faz o browser lancar SecurityError so de tocar em\n// localStorage - sem o try/catch aqui, esse erro (fora de qualquer funcao) para a\n// execucao do script inteiro e nem o listener do formulario chega a ser registrado.\nfunction armazenamentoDisponivel() {\n  try {\n    localStorage.setItem('__teste__', '1');\n    localStorage.removeItem('__teste__');\n    return true;\n  } catch (e) {\n    return false;\n  }\n}\n\nconst TEM_LOCALSTORAGE = armazenamentoDisponivel();\n\nfunction obterSessaoSalva() {\n  return TEM_LOCALSTORAGE ? localStorage.getItem('agente_sessao_id') : null;\n}\n\nfunction salvarSessao(id) {\n  if (TEM_LOCALSTORAGE) localStorage.setItem('agente_sessao_id', id);\n}\n\nlet sessaoId = obterSessaoSalva();\nif (!sessaoId) {\n  sessaoId = crypto.randomUUID();\n  salvarSessao(sessaoId);\n}\n\nfunction adicionarMensagem(texto, tipo) {\n  const div = document.createElement('div');\n  div.className = 'msg ' + tipo;\n  div.textContent = texto;\n  historicoEl.appendChild(div);\n  historicoEl.scrollTop = historicoEl.scrollHeight;\n  return div;\n}\n\nfunction escaparHtml(texto) {\n  return String(texto)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;');\n}\n\n// o LLM responde em markdown leve (ex: **negrito** nos OKRs); sem isso os\n// asteriscos apareciam literais na tela. Escapa HTML ANTES de converter -\n// a resposta e texto vindo do modelo/documentos, nunca deve entrar crua no innerHTML.\nfunction renderizarMarkdown(texto) {\n  return escaparHtml(texto)\n    .replace(/\\*\\*([^*\\n]+)\\*\\*/g, '<strong>$1</strong>')\n    .replace(/\\n/g, '<br>');\n}\n\nfunction renderizarFontes(fontes) {\n  if (!fontes || !fontes.length) return '';\n  const itens = fontes.map(function (f) {\n    return '<li>' + escaparHtml(f.arquivo) + ' — ' + escaparHtml(f.categoria) + ' (' + escaparHtml(f.localizacao) + ', atualizado em ' + escaparHtml(f.ultima_atualizacao) + ')</li>';\n  }).join('');\n  return '<div class=\"fontes\"><strong>Fontes:</strong><ul>' + itens + '</ul></div>';\n}\n\nfunction adicionarFeedback(container, interacaoId) {\n  if (!interacaoId) return;\n  const div = document.createElement('div');\n  div.className = 'feedback';\n  div.innerHTML = '<button data-v=\"positivo\" title=\"Resposta util\">👍</button><button data-v=\"negativo\" title=\"Resposta ruim\">👎</button>';\n  div.querySelectorAll('button').forEach(function (btn) {\n    btn.addEventListener('click', async function () {\n      div.querySelectorAll('button').forEach(function (b) { b.classList.remove('marcado'); });\n      btn.classList.add('marcado');\n      await fetch('/webhook/agente-feedback', {\n        method: 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body: JSON.stringify({ interacao_id: interacaoId, avaliacao: btn.dataset.v })\n      });\n    });\n  });\n  container.appendChild(div);\n}\n\nform.addEventListener('submit', async function (ev) {\n  ev.preventDefault();\n  const pergunta = input.value.trim();\n  if (!pergunta) return;\n  adicionarMensagem(pergunta, 'usuario');\n  input.value = '';\n  const carregando = adicionarMensagem('Consultando os documentos...', 'agente carregando');\n\n  try {\n    const resp = await fetch('/webhook/agente-perguntar', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId })\n    });\n    const dado = await resp.json();\n    if (!resp.ok || typeof dado.resposta !== 'string') {\n      throw new Error(dado.message || ('HTTP ' + resp.status));\n    }\n    carregando.remove();\n    const div = adicionarMensagem('', 'agente');\n    div.innerHTML = renderizarMarkdown(dado.resposta) + renderizarFontes(dado.fontes);\n    adicionarFeedback(div, dado.interacao_id);\n    sessaoId = dado.sessao_id || sessaoId;\n    salvarSessao(sessaoId);\n  } catch (e) {\n    carregando.textContent = 'Erro ao consultar o agente (' + e.message + '). Tente novamente.';\n  }\n});\n</script>\n</body>\n</html>\n",
         "options": {
           "responseHeaders": {
             "entries": [
@@ -40,7 +40,7 @@
       "typeVersion": 1.5,
       "position": [
         224,
-        0
+        160
       ],
       "id": "8a63715a-caa2-42bf-92ce-d898ca7b35bd",
       "name": "Responder - Pagina"
@@ -74,8 +74,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        0,
-        656
+        -352,
+        688
       ],
       "id": "91eb78cf-e7ce-42b7-b5c4-7a0b417bdf95",
       "name": "Chamar answer-generator"
@@ -115,7 +115,7 @@
       "typeVersion": 2.1,
       "position": [
         0,
-        880
+        768
       ],
       "id": "59170a77-b5a0-4cd0-9dbb-96c032cea529",
       "name": "Webhook - Feedback",
@@ -134,7 +134,7 @@
       "typeVersion": 4.2,
       "position": [
         224,
-        880
+        768
       ],
       "id": "787dba9a-1bae-432a-8689-43bd8fb553fb",
       "name": "Chamar feedback"
@@ -158,7 +158,7 @@
       "typeVersion": 1.5,
       "position": [
         448,
-        880
+        768
       ],
       "id": "c9ec9783-af9e-45cf-8a41-2c666e229295",
       "name": "Responder - Feedback"
@@ -188,7 +188,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatCohere",
       "typeVersion": 1,
       "position": [
-        224,
+        192,
         560
       ],
       "id": "d342b253-b00a-49c6-b4c5-d54f09dbca1d",
@@ -234,7 +234,7 @@
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.2,
       "position": [
-        480,
+        512,
         560
       ],
       "id": "e44ad253-69c6-4af9-97ed-79b4509900b1",

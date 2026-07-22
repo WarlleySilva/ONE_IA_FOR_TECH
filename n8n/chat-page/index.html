@@ -78,10 +78,27 @@ function adicionarMensagem(texto, tipo) {
   return div;
 }
 
+function escaparHtml(texto) {
+  return String(texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// o LLM responde em markdown leve (ex: **negrito** nos OKRs); sem isso os
+// asteriscos apareciam literais na tela. Escapa HTML ANTES de converter -
+// a resposta e texto vindo do modelo/documentos, nunca deve entrar crua no innerHTML.
+function renderizarMarkdown(texto) {
+  return escaparHtml(texto)
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
 function renderizarFontes(fontes) {
   if (!fontes || !fontes.length) return '';
   const itens = fontes.map(function (f) {
-    return '<li>' + f.arquivo + ' — ' + f.categoria + ' (' + f.localizacao + ', atualizado em ' + f.ultima_atualizacao + ')</li>';
+    return '<li>' + escaparHtml(f.arquivo) + ' — ' + escaparHtml(f.categoria) + ' (' + escaparHtml(f.localizacao) + ', atualizado em ' + escaparHtml(f.ultima_atualizacao) + ')</li>';
   }).join('');
   return '<div class="fontes"><strong>Fontes:</strong><ul>' + itens + '</ul></div>';
 }
@@ -125,7 +142,7 @@ form.addEventListener('submit', async function (ev) {
     }
     carregando.remove();
     const div = adicionarMensagem('', 'agente');
-    div.innerHTML = dado.resposta.replace(/\n/g, '<br>') + renderizarFontes(dado.fontes);
+    div.innerHTML = renderizarMarkdown(dado.resposta) + renderizarFontes(dado.fontes);
     adicionarFeedback(div, dado.interacao_id);
     sessaoId = dado.sessao_id || sessaoId;
     salvarSessao(sessaoId);
