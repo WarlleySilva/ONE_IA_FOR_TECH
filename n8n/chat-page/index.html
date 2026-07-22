@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente de IA Corporativo — Alura Corp</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { text-align: center; margin-bottom: 8px; }
+  .aviso { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 6px;
+           padding: 8px 12px; font-size: 14px; text-align: center; margin-bottom: 16px; }
+  #historico { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-height: 200px; }
+  .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; }
+  .msg.usuario { align-self: flex-end; background: #0d6efd; color: #fff; }
+  .msg.agente { align-self: flex-start; background: #f1f1f1; color: #111; }
+  .fontes { margin-top: 8px; font-size: 12px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }
+  .fontes ul { margin: 4px 0 0; padding-left: 18px; }
+  .feedback { margin-top: 8px; display: flex; gap: 8px; }
+  .feedback button { border: none; background: none; cursor: pointer; font-size: 16px; opacity: 0.45; }
+  .feedback button.marcado { opacity: 1; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
+  button[type=submit] { padding: 10px 16px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }
+  .carregando { opacity: 0.6; font-style: italic; }
+</style>
+</head>
+<body>
+<header><h2>🤖 Agente de IA Corporativo — Alura Corp</h2></header>
+<div class="aviso">Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>
+<div id="historico"></div>
+<form id="form-pergunta">
+  <input type="text" id="input-pergunta" placeholder="Digite sua pergunta..." autocomplete="off" required>
+  <button type="submit">Enviar</button>
+</form>
+
+<script>
+const historicoEl = document.getElementById('historico');
+const form = document.getElementById('form-pergunta');
+const input = document.getElementById('input-pergunta');
+
+let sessaoId = localStorage.getItem('agente_sessao_id');
+if (!sessaoId) {
+  sessaoId = crypto.randomUUID();
+  localStorage.setItem('agente_sessao_id', sessaoId);
+}
+
+function adicionarMensagem(texto, tipo) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + tipo;
+  div.textContent = texto;
+  historicoEl.appendChild(div);
+  historicoEl.scrollTop = historicoEl.scrollHeight;
+  return div;
+}
+
+function renderizarFontes(fontes) {
+  if (!fontes || !fontes.length) return '';
+  const itens = fontes.map(function (f) {
+    return '<li>' + f.arquivo + ' — ' + f.categoria + ' (' + f.localizacao + ', atualizado em ' + f.ultima_atualizacao + ')</li>';
+  }).join('');
+  return '<div class="fontes"><strong>Fontes:</strong><ul>' + itens + '</ul></div>';
+}
+
+function adicionarFeedback(container, interacaoId) {
+  if (!interacaoId) return;
+  const div = document.createElement('div');
+  div.className = 'feedback';
+  div.innerHTML = '<button data-v="positivo" title="Resposta util">👍</button><button data-v="negativo" title="Resposta ruim">👎</button>';
+  div.querySelectorAll('button').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      div.querySelectorAll('button').forEach(function (b) { b.classList.remove('marcado'); });
+      btn.classList.add('marcado');
+      await fetch('/webhook/agente-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ interacao_id: interacaoId, avaliacao: btn.dataset.v })
+      });
+    });
+  });
+  container.appendChild(div);
+}
+
+form.addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  const pergunta = input.value.trim();
+  if (!pergunta) return;
+  adicionarMensagem(pergunta, 'usuario');
+  input.value = '';
+  const carregando = adicionarMensagem('Consultando os documentos...', 'agente carregando');
+
+  try {
+    const resp = await fetch('/webhook/agente-perguntar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId })
+    });
+    const dado = await resp.json();
+    if (!resp.ok || typeof dado.resposta !== 'string') {
+      throw new Error(dado.message || ('HTTP ' + resp.status));
+    }
+    carregando.remove();
+    const div = adicionarMensagem('', 'agente');
+    div.innerHTML = dado.resposta.replace(/\n/g, '<br>') + renderizarFontes(dado.fontes);
+    adicionarFeedback(div, dado.interacao_id);
+    sessaoId = dado.sessao_id || sessaoId;
+    localStorage.setItem('agente_sessao_id', sessaoId);
+  } catch (e) {
+    carregando.textContent = 'Erro ao consultar o agente (' + e.message + '). Tente novamente.';
+  }
+});
+</script>
+</body>
+</html>

@@ -4,6 +4,17 @@ Este documento registra os processos que mantêm o agente da Alura Corp confiáv
 do lançamento: como a base de conhecimento se atualiza sozinha, quem cura o conteúdo, e
 como o time acompanha e melhora a qualidade das respostas ao longo do tempo.
 
+## 0. Página do chat (`n8n/chat-page/index.html`)
+
+A interface de chat é servida por um node "Respond to Webhook" dentro do próprio
+workflow N8N — não existe um deploy estático separado. Para que o HTML nunca fique
+**só** dentro do N8N sem estar versionado (isso já causou um bug: um fix aplicado direto
+via API, sem o arquivo correspondente no repo, some na próxima vez que alguém mexer no
+workflow pela UI), o fonte fica em `n8n/chat-page/index.html` e é sincronizado com o
+node via `python scripts/sync_chat_page.py` (`N8N_BASE_URL`/`N8N_API_TOKEN` do `.env`).
+Qualquer alteração na página deve ser feita no arquivo e sincronizada por esse script,
+nunca só editada direto na UI do N8N.
+
 ## 1. Pipeline de atualização de documentos
 
 A base vetorial se atualiza sozinha a cada mudança em `docs/`, sem depender de rodar o
