@@ -15,10 +15,7 @@ Qualidade e Comunicação Interna (ver [`docs/CATALOGO.md`](docs/CATALOGO.md)).
 Rodando de verdade na OCI (não é print estático) — pergunte algo como *"quantos dias de
 descanso remunerado eu tenho por ano?"* ou *"qual o e-mail do jurídico?"*.
 
-![Demo do chat](docs/demo/chat-demo.png)
-
-<img width="1651" height="1083" alt="image" src="https://github.com/user-attachments/assets/1a0a3ba2-ad07-47f3-a60b-1b0c64ec91d1" />
-
+![Demo do chat rodando na OCI — duas perguntas reais respondidas com fontes citadas](docs/demo/chat-demo.png)
 
 *(evidência de execução completa, incluindo a linha correspondente registrada no banco,
 em [`docs/REGISTRO_EXECUCAO.md`](docs/REGISTRO_EXECUCAO.md))*
