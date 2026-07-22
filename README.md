@@ -17,6 +17,9 @@ descanso remunerado eu tenho por ano?"* ou *"qual o e-mail do jurídico?"*.
 
 ![Demo do chat](docs/demo/chat-demo.png)
 
+<img width="1651" height="1083" alt="image" src="https://github.com/user-attachments/assets/1a0a3ba2-ad07-47f3-a60b-1b0c64ec91d1" />
+
+
 *(evidência de execução completa, incluindo a linha correspondente registrada no banco,
 em [`docs/REGISTRO_EXECUCAO.md`](docs/REGISTRO_EXECUCAO.md))*
 
