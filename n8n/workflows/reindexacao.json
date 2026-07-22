@@ -1,0 +1,125 @@
+{
+  "name": "Agente IA Corporativo - Reindexacao (Card 6)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agente-reindex",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "381830fd-6376-458a-86d0-6a2bb4e1774e",
+      "name": "Webhook - GitHub Push",
+      "webhookId": "88dd5b48-345b-4a81-a600-beae278afca1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.query.token }}",
+              "rightValue": "__GITHUB_WEBHOOK_TOKEN__",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "id": "968ee233-2831-4a70-a6a8-0dddb33236cc"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "15d7a2fb-0599-4053-9853-91102ccbeca3",
+      "name": "Token valido?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json.body;\nconst commits = payload.commits || [];\nconst acoes = {};\nlet catalogoMudou = false;\n\nconst IGNORADOS = new Set(['catalogo.csv', 'CATALOGO.md', 'contatos_areas.csv']);\n\nfor (const commit of commits) {\n  const adicionadosOuModificados = [...(commit.added || []), ...(commit.modified || [])];\n  for (const caminho of adicionadosOuModificados) {\n    if (!caminho.startsWith('docs/')) continue;\n    const relativo = caminho.slice('docs/'.length);\n    if (relativo === 'catalogo.csv') { catalogoMudou = true; continue; }\n    if (IGNORADOS.has(relativo)) continue;\n    acoes[relativo] = 'reindex';\n  }\n  for (const caminho of (commit.removed || [])) {\n    if (!caminho.startsWith('docs/')) continue;\n    const relativo = caminho.slice('docs/'.length);\n    if (IGNORADOS.has(relativo)) continue;\n    acoes[relativo] = 'remover';\n  }\n}\n\nconst itens = Object.entries(acoes).map(([arquivo, action]) => ({ json: { arquivo, action } }));\nif (catalogoMudou) {\n  itens.unshift({ json: { arquivo: null, action: 'recarregar_catalogo' } });\n}\nreturn itens;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -80
+      ],
+      "id": "fa67f851-93b2-436d-8dae-da52c3753109",
+      "name": "Extrair arquivos alterados (docs/)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.action === 'recarregar_catalogo' ? 'http://document-parser:8000/catalogo/recarregar' : 'http://indexer:8040/' + $json.action }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.arquivo ? JSON.stringify({ arquivo: $json.arquivo }) : '{}' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -80
+      ],
+      "id": "a1200a65-a8e3-47ec-96dd-a4c4a623acc9",
+      "name": "Reindexar / remover / recarregar catalogo"
+    }
+  ],
+  "connections": {
+    "Webhook - GitHub Push": {
+      "main": [
+        [
+          {
+            "node": "Token valido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token valido?": {
+      "main": [
+        [
+          {
+            "node": "Extrair arquivos alterados (docs/)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Extrair arquivos alterados (docs/)": {
+      "main": [
+        [
+          {
+            "node": "Reindexar / remover / recarregar catalogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

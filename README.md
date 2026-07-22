@@ -31,10 +31,16 @@ docs/ (corpus + catalogo.csv)
    ▼
 indexer ──► document-parser ──► oci-genai-adapter (OCI Generative AI) ──► rag-postgres (pgvector)
                                                                                 │
-colaborador ──► N8N (chat + feedback) ──► answer-generator ──► retriever ──────┘
+colaborador ──► N8N (AI Agent + memoria Redis) ──[tool]──► answer-generator ──► retriever ─┘
                                                 │
                                           interacoes (historico/auditoria)
 ```
+
+O chat é um **AI Agent** do N8N (modelo Cohere + memória de conversa em Redis) com uma
+única ferramenta: o `answer-generator` inteiro. O modelo só decide quando chamar a
+ferramenta e reformula perguntas de continuação usando o histórico — geração, citação e
+validação continuam 100% no `answer-generator` (ver
+[`docs/MANUTENCAO.md`](docs/MANUTENCAO.md#01-chat-com-ai-agent-memória-de-conversa-e-função-das-ferramentas)).
 
 | Serviço | Card | O que faz |
 |---|---|---|

@@ -15,6 +15,48 @@ node via `python scripts/sync_chat_page.py` (`N8N_BASE_URL`/`N8N_API_TOKEN` do `
 Qualquer alteração na página deve ser feita no arquivo e sincronizada por esse script,
 nunca só editada direto na UI do N8N.
 
+Os dois workflows completos (`Agente IA Corporativo - Chat` e `- Reindexacao`) também
+ficam exportados em `n8n/workflows/*.json` como backup/fonte versionada — não são
+re-importados automaticamente (edição pela UI do N8N continua sendo o fluxo normal),
+mas servem de registro de como o workflow deveria estar e de ponto de recuperação. O
+token do webhook de reindexação fica redigido nesses arquivos
+(`__GITHUB_WEBHOOK_TOKEN__`) — o valor real é só o `GITHUB_WEBHOOK_TOKEN` do `.env`.
+
+## 0.1. Chat com AI Agent (memória de conversa) e função das ferramentas
+
+O nó que responde `POST /webhook/agente-perguntar` é um **AI Agent** do N8N (modelo
+Cohere + memória de conversa em Redis, chaveada pelo mesmo `sessao_id` que o frontend já
+mantinha via `localStorage`), não mais uma chamada HTTP direta ao `answer-generator`.
+Isso resolve a limitação assumida no Card 6 (não havia continuidade real de contexto
+entre perguntas de uma mesma conversa — só histórico visual na tela).
+
+**Decisão de design importante**: o Agent tem uma **única** ferramenta,
+`consultar_base_de_conhecimento`, que chama o `answer-generator/answer` inteiro (não o
+`retriever` cru). O papel do modelo Cohere é só decidir *quando* chamar a ferramenta e
+*reformular perguntas de continuação* ("e isso vale pra estagiário?") em perguntas
+autônomas usando o histórico — a geração da resposta, a validação de citação por índice
+e o limiar de confiança continuam 100% dentro do `answer-generator` (Card 5). O system
+prompt instrui o modelo a **repassar a resposta da ferramenta sem reescrever**. Isso
+evita que o modelo do Agent "reinvente" uma resposta livre por cima do que já foi
+validado.
+
+Como o Agent responde texto livre (`$json.output`), mas o frontend precisa dos campos
+estruturados (`fontes`, `interacao_id`, `confianca`) para os botões de feedback e a
+lista de fontes, o node "Extrair dados da ferramenta" (Code) lê o resultado **cru** da
+última chamada de ferramenta em `$json.intermediateSteps` — não o texto reescrito pelo
+modelo — e monta a resposta final a partir dele. Isso é o que garante que `fontes` e
+`interacao_id` nunca passam por uma reformulação do LLM (que poderia corromper o JSON ou
+citar algo errado): só o texto de resposta é pego do output do Agent, o resto vem direto
+do `answer-generator`.
+
+Quando a pergunta não precisa da base (ex: "oi, tudo bem?"), o Agent responde
+conversacionalmente sem chamar a ferramenta - nesse caso `encontrado`/`confianca` voltam
+`null` e `fontes` vazio, e a interação **não** é gravada em `interacoes` (só perguntas
+que passam pelo `answer-generator` geram esse registro).
+
+O node antigo (`Chamar answer-generator`, chamada HTTP direta) foi só desconectado, não
+apagado - fica no canvas como rollback rápido caso o Agent precise ser desativado.
+
 ## 1. Pipeline de atualização de documentos
 
 A base vetorial se atualiza sozinha a cada mudança em `docs/`, sem depender de rodar o
