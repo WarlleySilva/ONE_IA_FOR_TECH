@@ -51,6 +51,9 @@ def configurar_telemetria(app) -> None:
     try:
         from opentelemetry.instrumentation.psycopg2 import Psycopg2Instrumentor
 
-        Psycopg2Instrumentor().instrument(tracer_provider=provider)
+        # skip_dep_check: o check da 0.50b0 so reconhece a distribuicao "psycopg2",
+        # nao o psycopg2-binary instalado aqui - sem isso a instrumentacao desiste e
+        # ainda loga um DependencyConflict que o encoder OTLP nao serializa
+        Psycopg2Instrumentor().instrument(tracer_provider=provider, skip_dep_check=True)
     except ImportError:
         pass
