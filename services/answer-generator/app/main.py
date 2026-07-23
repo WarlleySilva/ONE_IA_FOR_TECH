@@ -3,8 +3,10 @@ import time
 import uuid
 
 from fastapi import FastAPI, HTTPException
+from opentelemetry import trace
 from pydantic import BaseModel
 
+from .telemetry import configurar_telemetria
 from . import config
 from .generation import gerar_resposta
 from .historico import registrar_feedback, registrar_interacao
@@ -24,9 +26,12 @@ app = FastAPI(
     version="1.1.0",
 )
 
+configurar_telemetria(app)
+
 
 class AnswerRequest(BaseModel):
     pergunta: str
+    colaborador: str | None = None
     sessao_id: str | None = None
     categoria: str | None = None
     status: str | None = None
@@ -47,6 +52,18 @@ def health():
 @app.post("/answer")
 def answer(req: AnswerRequest):
     inicio = time.monotonic()
+
+    # identifica o colaborador no trace (Tempo) e nos logs (Loki); "anonimo"
+    # quando o chat nao informou o nome
+    colaborador = (req.colaborador or "").strip() or "anonimo"
+    span = trace.get_current_span()
+    span.set_attribute("colaborador", colaborador)
+    span.set_attribute("enduser.id", colaborador)
+    logging.info(
+        "Pergunta recebida",
+        extra={"colaborador": colaborador, "sessao_id": req.sessao_id or "", "pergunta": req.pergunta},
+    )
+
     try:
         resultado = gerar_resposta(
             pergunta=req.pergunta,

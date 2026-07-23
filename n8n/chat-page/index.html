@@ -23,11 +23,23 @@
   input[type=text] { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
   button[type=submit] { padding: 10px 16px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }
   .carregando { opacity: 0.6; font-style: italic; }
+  .nome { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #e7f1ff;
+          border: 1px solid #b6d4fe; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px; }
+  .nome label { font-size: 14px; }
+  .nome input { flex: 1; min-width: 160px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
+  .nome button { padding: 8px 14px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }
+  .identificacao { font-size: 13px; color: #555; text-align: right; margin-bottom: 8px; }
 </style>
 </head>
 <body>
 <header><h2>🤖 Agente de IA Corporativo — Alura Corp</h2></header>
 <div class="aviso">Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>
+<form id="form-nome" class="nome">
+  <label for="input-nome">Antes de começar, qual é o seu nome?</label>
+  <input type="text" id="input-nome" placeholder="Seu nome" autocomplete="name" required maxlength="80">
+  <button type="submit">Começar</button>
+</form>
+<div id="identificacao" class="identificacao" hidden></div>
 <div id="historico"></div>
 <form id="form-pergunta">
   <input type="text" id="input-pergunta" placeholder="Digite sua pergunta..." autocomplete="off" required>
@@ -68,6 +80,35 @@ if (!sessaoId) {
   sessaoId = crypto.randomUUID();
   salvarSessao(sessaoId);
 }
+
+// nome do colaborador: vai junto de cada pergunta pro backend registrar no
+// log e no trace (OpenTelemetry). Persiste em localStorage quando disponivel;
+// no fallback (CSP sandbox do n8n) vale so pela sessao da pagina.
+const formNome = document.getElementById('form-nome');
+const inputNome = document.getElementById('input-nome');
+const identificacaoEl = document.getElementById('identificacao');
+let colaborador = TEM_LOCALSTORAGE ? (localStorage.getItem('agente_colaborador') || '') : '';
+
+function aplicarNome(nome) {
+  colaborador = nome;
+  if (TEM_LOCALSTORAGE) localStorage.setItem('agente_colaborador', nome);
+  formNome.hidden = true;
+  identificacaoEl.hidden = false;
+  identificacaoEl.textContent = 'Conversando como: ' + nome;
+  input.focus();
+}
+
+if (colaborador) {
+  aplicarNome(colaborador);
+} else {
+  inputNome.focus();
+}
+
+formNome.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  const nome = inputNome.value.trim();
+  if (nome) aplicarNome(nome);
+});
 
 function adicionarMensagem(texto, tipo) {
   const div = document.createElement('div');
@@ -126,6 +167,10 @@ form.addEventListener('submit', async function (ev) {
   ev.preventDefault();
   const pergunta = input.value.trim();
   if (!pergunta) return;
+  if (!colaborador) {
+    inputNome.focus();
+    return;
+  }
   adicionarMensagem(pergunta, 'usuario');
   input.value = '';
   const carregando = adicionarMensagem('Consultando os documentos...', 'agente carregando');
@@ -134,7 +179,7 @@ form.addEventListener('submit', async function (ev) {
     const resp = await fetch('/webhook/agente-perguntar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId })
+      body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId, colaborador: colaborador })
     });
     const dado = await resp.json();
     if (!resp.ok || typeof dado.resposta !== 'string') {

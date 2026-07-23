@@ -4,6 +4,7 @@ import time
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from .telemetry import configurar_telemetria
 from . import config, oci_client
 
 logging.basicConfig(level=logging.INFO)
@@ -18,6 +19,8 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+configurar_telemetria(app)
 
 
 class MensagemChat(BaseModel):

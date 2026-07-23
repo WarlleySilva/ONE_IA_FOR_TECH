@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from .telemetry import configurar_telemetria
 from .indexacao import ArquivoNaoEncontrado, ArquivoNaoSuportado, reindexar_arquivo, remover_arquivo
 
 logging.basicConfig(level=logging.INFO)
@@ -17,6 +18,8 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+configurar_telemetria(app)
 
 
 class ArquivoRequest(BaseModel):

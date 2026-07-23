@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from .telemetry import configurar_telemetria
 from . import config
 from .retrieval import recuperar
 
@@ -18,6 +19,8 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+configurar_telemetria(app)
 
 
 class RetrieveRequest(BaseModel):

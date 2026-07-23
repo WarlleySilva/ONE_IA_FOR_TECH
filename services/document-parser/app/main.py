@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
+from .telemetry import configurar_telemetria
 from .metadata import limpar_cache_catalogo
 from .models import ExtractResponse
 from .pipeline import FormatoNaoSuportado, formatos_suportados, processar_arquivo
@@ -20,6 +21,8 @@ app = FastAPI(
     ),
     version="1.0.0",
 )
+
+configurar_telemetria(app)
 
 
 @app.get("/health")
