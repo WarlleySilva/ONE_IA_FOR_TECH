@@ -50,13 +50,19 @@ genérico. Zero infraestrutura nova, zero custo adicional, e o dado já nasce co
 certo (JSON de fontes, não texto a parsear).
 
 **Limitações aceitas**: sem retenção configurável automaticamente (hoje a tabela cresce
-indefinidamente — rotação/arquivamento ficaria pra uma iteração futura), sem alertas
+indefinidamente — rotação/arquivamento ficaria pra uma iteração futura) e sem alertas
 automáticos por anomalia (as queries de monitoramento são consultadas sob demanda, não
-push), e sem correlação nativa com logs de infraestrutura (containers, rede) — só do
-próprio agente. Para esse porte de projeto (agente interno de uma empresa, não um serviço
+push). Para esse porte de projeto (agente interno de uma empresa, não um serviço
 de escala massiva), esse trade-off é aceitável; a seção "Ciclo de melhoria" de
 `MANUTENCAO.md` já descreve o processo de revisão periódica que compensa a falta de
 alertas automáticos.
+
+A correlação com o comportamento técnico dos serviços (que era outra limitação desta
+escolha) foi coberta depois por **traces e logs via OpenTelemetry**: cada pergunta gera
+um trace distribuído pelos 5 serviços, com logs correlacionados por `trace_id` e o nome
+do colaborador como atributo — ver a seção "Observabilidade técnica" de
+`MANUTENCAO.md`. A tabela `interacoes` segue sendo o registro de *negócio*
+(pergunta/resposta/feedback); traces/logs são o registro *técnico* da mesma execução.
 
 ## Versionamento
 

@@ -136,6 +136,27 @@ limit 20;
 select avg(tempo_resposta_ms) from interacoes where criado_em > now() - interval '7 days';
 ```
 
+## 3.1. Observabilidade técnica (traces e logs)
+
+Além do monitoramento de *qualidade* (tabela `interacoes`, acima), os 5 serviços
+FastAPI são instrumentados com **OpenTelemetry** (`services/*/app/telemetry.py`):
+
+- **Traces distribuídos**: cada pergunta gera um trace que atravessa
+  `answer-generator → retriever → oci-genai-adapter` (e `indexer → document-parser` na
+  reindexação), incluindo as queries SQL (instrumentação psycopg2). Exportados via OTLP
+  HTTP para o otel-collector do stack `observability-prod` (otel-lgtm), que roteia
+  traces → **Tempo** e logs → **Loki**; visualização no **Grafana**
+  (`127.0.0.1:3000` na instância, não exposto publicamente).
+- **Logs correlacionados**: todo `logging.*` dos serviços vai também pro Loki com
+  `trace_id`/`span_id` anexados — dá pra sair de um log de erro direto pro trace da
+  requisição que o gerou.
+- **Identificação do colaborador**: o chat pede o nome do colaborador e o envia em cada
+  pergunta; o `answer-generator` registra como atributo do trace (`enduser.id` e
+  `colaborador`) e nos logs — perguntas sem nome entram como `anonimo`.
+
+A telemetria é opcional por design: sem a variável `OTEL_EXPORTER_OTLP_ENDPOINT`
+(ex.: rodando local, fora do compose), os serviços sobem normalmente sem ela.
+
 ## 4. Ciclo de melhoria
 
 - **Perguntas recorrentes sem resposta** (`encontrado = false` repetido para o mesmo

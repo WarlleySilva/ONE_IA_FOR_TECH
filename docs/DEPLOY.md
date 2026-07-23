@@ -90,6 +90,15 @@ Load Balancer/rede configurados antes deste projeto começar. Adicionar um LB da
 dedicado exclusivamente ao tráfego interno *entre* os 6 containers não teria função —
 eles já não são acessíveis de fora da rede Docker `wslabs_shared`.
 
+## Observabilidade
+
+Os 5 serviços exportam traces e logs (OpenTelemetry, via OTLP) para o stack
+`observability-prod` (**otel-lgtm**: otel-collector + Tempo + Loki + Grafana), que já
+roda na mesma instância gerenciado pelo Komodo, na mesma rede `wslabs_shared`. O Grafana
+não é exposto publicamente (acesso só via `127.0.0.1:3000` na instância). O que é
+coletado e como usar está na seção "Observabilidade técnica" de
+[`docs/MANUTENCAO.md`](./MANUTENCAO.md#31-observabilidade-técnica-traces-e-logs).
+
 ## CI/CD
 
 Fora do escopo deste card por decisão explícita (ver `docs/MANUTENCAO.md` para o que

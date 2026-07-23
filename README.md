@@ -54,6 +54,12 @@ validação continuam 100% no `answer-generator` (ver
 Todos os serviços rodam só na rede interna `wslabs_shared`, sem porta publicada — a
 única superfície pública é o N8N.
 
+Os 5 serviços são instrumentados com **OpenTelemetry**: traces distribuídos
+(pergunta → retriever → adapter → SQL) e logs correlacionados por `trace_id`, com o
+nome do colaborador como atributo do trace — exportados para Tempo/Loki/Grafana
+(stack otel-lgtm na mesma instância). Detalhes na seção "Observabilidade técnica" de
+[`docs/MANUTENCAO.md`](docs/MANUTENCAO.md#31-observabilidade-técnica-traces-e-logs).
+
 ## As 8 etapas do desafio
 
 | # | Etapa | Registro |
@@ -71,6 +77,7 @@ Todos os serviços rodam só na rede interna `wslabs_shared`, sem porta publicad
 
 Python/FastAPI · N8N · OCI Generative AI (Cohere embed/rerank, Llama 3.3 70B) · OCI
 Compute · Postgres + pgvector · Docker Compose (gerenciado via Komodo) · GitHub webhooks
+· OpenTelemetry (Tempo/Loki/Grafana)
 
 ## Rodar localmente
 
