@@ -10,13 +10,14 @@ Qualidade e Comunicação Interna (ver [`docs/CATALOGO.md`](docs/CATALOGO.md)).
 
 ## Testar agora
 
-**Chat público**: https://n8n-prod.wslabsapps.com.br/webhook/agente
+**Chat público**: https://chat-one-ia.wslabsapps.com.br/
+
+**Arquitetura**: https://one-ai-arquitetura.wslabsapps.com.br/
 
 Rodando de verdade na OCI (não é print estático) — pergunte algo como *"quantos dias de
 descanso remunerado eu tenho por ano?"* ou *"qual o e-mail do jurídico?"*.
 
-<img width="1949" height="1029" alt="image" src="https://github.com/user-attachments/assets/3ac853f8-e77a-4e38-a04d-88ec4ddafc92" />
-
+<img width="1677" height="1025" alt="image" src="https://github.com/user-attachments/assets/1dbfabf5-51d1-4c74-9538-d2546c74a548" />
 
 *(evidência de execução completa, incluindo a linha correspondente registrada no banco,
 em [`docs/REGISTRO_EXECUCAO.md`](docs/REGISTRO_EXECUCAO.md))*
