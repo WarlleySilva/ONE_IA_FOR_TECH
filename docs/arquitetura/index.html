@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3266cc">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗺️</text></svg>">
+<title>Arquitetura — Agente de IA Corporativo</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #eef1f6;
+    --surface: #ffffff;
+    --surface-2: #f6f7f9;
+    --text: #1a1d29;
+    --muted: #656d7d;
+    --border: #dde1e8;
+    --band-bg: #f7f8fb;
+    --band-border: #d7dce4;
+    --edge-color: #8891a3;
+    --edge-color-strong: #55607a;
+    --shadow: 0 10px 30px -12px rgba(20, 20, 43, .18);
+    --shadow-sm: 0 2px 8px rgba(20, 20, 43, .08);
+
+    --g-fonte: #a3690f;      --g-fonte-bg: #fdf3dd;
+    --g-n8n: #5b4fd1;        --g-n8n-bg: #edebfc;
+    --g-pipeline: #2c5fc4;   --g-pipeline-bg: #e8effd;
+    --g-ia: #b23c73;         --g-ia-bg: #fbe9f1;
+    --g-dados: #1a8f7d;      --g-dados-bg: #e2f6f2;
+    --g-obs: #b5650f;        --g-obs-bg: #fdefdc;
+    --g-infra: #4d5b70;      --g-infra-bg: #eaedf1;
+    --oci: #c4432a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d14; --surface: #14171f; --surface-2: #1b1f29;
+      --text: #eef0f5; --muted: #949cae; --border: #2a2f3d;
+      --band-bg: #171b25; --band-border: #2a3040;
+      --edge-color: #5a6377; --edge-color-strong: #8b93a8;
+      --shadow: 0 10px 30px -10px rgba(0,0,0,.6); --shadow-sm: 0 2px 8px rgba(0,0,0,.45);
+
+      --g-fonte: #e0a952;     --g-fonte-bg: #2c2413;
+      --g-n8n: #a79bf6;       --g-n8n-bg: #221f38;
+      --g-pipeline: #7ea4f2;  --g-pipeline-bg: #182338;
+      --g-ia: #ec8fbb;        --g-ia-bg: #331f2a;
+      --g-dados: #5cd3bb;     --g-dados-bg: #122b26;
+      --g-obs: #e6a45c;       --g-obs-bg: #2e2210;
+      --g-infra: #a8b2c4;     --g-infra-bg: #1f2430;
+      --oci: #ec7a5f;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0d14; --surface: #14171f; --surface-2: #1b1f29;
+    --text: #eef0f5; --muted: #949cae; --border: #2a2f3d;
+    --band-bg: #171b25; --band-border: #2a3040;
+    --edge-color: #5a6377; --edge-color-strong: #8b93a8;
+    --shadow: 0 10px 30px -10px rgba(0,0,0,.6); --shadow-sm: 0 2px 8px rgba(0,0,0,.45);
+    --g-fonte: #e0a952; --g-fonte-bg: #2c2413;
+    --g-n8n: #a79bf6; --g-n8n-bg: #221f38;
+    --g-pipeline: #7ea4f2; --g-pipeline-bg: #182338;
+    --g-ia: #ec8fbb; --g-ia-bg: #331f2a;
+    --g-dados: #5cd3bb; --g-dados-bg: #122b26;
+    --g-obs: #e6a45c; --g-obs-bg: #2e2210;
+    --g-infra: #a8b2c4; --g-infra-bg: #1f2430;
+    --oci: #ec7a5f;
+  }
+  :root[data-theme="light"] {
+    --bg: #eef1f6; --surface: #ffffff; --surface-2: #f6f7f9;
+    --text: #1a1d29; --muted: #656d7d; --border: #dde1e8;
+    --band-bg: #f7f8fb; --band-border: #d7dce4;
+    --edge-color: #8891a3; --edge-color-strong: #55607a;
+    --oci: #c4432a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    z-index: 5; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; margin-right: 6px; }
+  .brand-badge {
+    width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, var(--g-pipeline), var(--g-n8n));
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+  }
+  .brand h1 { font-size: 15px; margin: 0; font-weight: 750; letter-spacing: -.01em; }
+  .brand p { font-size: 11.5px; margin: 0; color: var(--muted); }
+  .chips { display: flex; gap: 7px; flex-wrap: wrap; flex: 1; }
+  .chip {
+    display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); border-radius: 999px; padding: 6px 13px 6px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: opacity .15s, transform .12s, box-shadow .12s; user-select: none;
+  }
+  .chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .chip.off { opacity: .32; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+  .toolbar { display: flex; align-items: center; gap: 6px; }
+  .toolbar button {
+    width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    transition: background .12s, transform .1s;
+  }
+  .toolbar button:hover { background: var(--border); transform: translateY(-1px); }
+  .toolbar .zoom-pct { font-size: 11.5px; color: var(--muted); width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  main { flex: 1; position: relative; overflow: hidden; }
+  svg#canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; background: var(--bg); }
+  svg#canvas.dragging { cursor: grabbing; }
+  .band-rect { fill: var(--band-bg); stroke: var(--band-border); stroke-width: 1.25; rx: 20; }
+  .band-label { fill: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .edge {
+    fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; marker-end: url(#arrow);
+    stroke-dasharray: 14 18; animation: fluxo 1.1s linear infinite;
+    filter: drop-shadow(0 0 4px currentColor);
+    transition: opacity .15s, stroke-width .15s, filter .15s;
+  }
+  .edge.secondary { stroke-width: 2.2; opacity: .75; animation-duration: 2.4s; filter: drop-shadow(0 0 2.5px currentColor); }
+  .edge.dim { opacity: .07; animation-play-state: paused; filter: none; }
+  .edge.hi { stroke-width: 4; opacity: 1; animation-duration: .5s; filter: drop-shadow(0 0 7px currentColor); }
+  @keyframes fluxo { to { stroke-dashoffset: -64; } }
+  .node { cursor: pointer; transition: opacity .18s; }
+  .node.entrando { opacity: 0; transform: scale(.94); transform-box: fill-box; transform-origin: center; }
+  .node.dim { opacity: .16; }
+  .node-rect {
+    stroke-width: 1.5; rx: 14; transition: filter .15s, stroke-width .15s, transform .15s; transform-box: fill-box; transform-origin: center;
+    filter: drop-shadow(0 1px 3px rgba(15, 23, 42, .10)) drop-shadow(0 6px 14px rgba(15, 23, 42, .06));
+  }
+  /* sem transform aqui: mover o retangulo no hover descolaria as setas, que ficam ancoradas na posicao original do bloco */
+  .node:hover .node-rect { filter: drop-shadow(0 4px 10px rgba(15, 23, 42, .16)) drop-shadow(0 12px 22px rgba(15, 23, 42, .12)); stroke-width: 2.1; }
+  .node.hi .node-rect { stroke-width: 2.75; }
+  .node.muted .node-rect { stroke-dasharray: 3 4; }
+  .node.muted { opacity: .5; }
+  .icon-badge { rx: 9; }
+  .node-icon { font-size: 15px; text-anchor: middle; dominant-baseline: central; }
+  .node-label { font-size: 15.5px; font-weight: 700; fill: var(--text); letter-spacing: -.005em; }
+  .node-sub { font-size: 12px; font-family: ui-monospace, "SF Mono", Consolas, monospace; fill: var(--muted); }
+  .oci-badge circle { fill: var(--surface); stroke: var(--oci); stroke-width: 1.4; }
+  .oci-badge text { font-size: 9px; text-anchor: middle; dominant-baseline: central; }
+  aside .oci-note {
+    display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--oci);
+    background: color-mix(in srgb, var(--oci) 12%, transparent); border: 1px solid color-mix(in srgb, var(--oci) 35%, transparent);
+    border-radius: 9px; padding: 7px 10px; margin: 0 0 12px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .node, .node-rect, .edge, .chip, .toolbar button { transition: none !important; }
+    .node.entrando { opacity: 1; transform: none; }
+    .edge { animation: none; }
+  }
+  aside {
+    position: absolute; top: 14px; right: 14px; width: 304px; max-width: calc(100vw - 28px);
+    max-height: calc(100% - 28px); overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: var(--shadow); padding: 18px; z-index: 4;
+  }
+  aside .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  aside h2 { font-size: 14.5px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  #btn-close {
+    width: 24px; height: 24px; flex-shrink: 0; border: none; background: var(--surface-2); color: var(--muted);
+    border-radius: 8px; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center;
+  }
+  #btn-close:hover { background: var(--border); color: var(--text); }
+  aside .tag {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; margin: 7px 0 10px;
+  }
+  aside .sub { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 11.5px; color: var(--muted); margin-bottom: 11px; }
+  aside p { font-size: 13px; line-height: 1.6; color: var(--text); margin: 0 0 13px; }
+  aside .conexoes { font-size: 12px; }
+  aside .conexoes h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 7px; }
+  aside .conexoes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  aside .conexoes li { padding: 7px 10px; background: var(--surface-2); border-radius: 9px; border: 1px solid var(--border); }
+  aside .conexoes .arrow { color: var(--muted); margin-right: 5px; }
+  aside .intro-legend { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  aside .intro-legend div { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  aside .intro-legend .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  aside .hint { font-size: 11.5px; color: var(--muted); margin-top: 14px; border-top: 1px solid var(--border); padding-top: 11px; line-height: 1.55; }
+  .theme-btn {
+    width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2);
+    cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">🗺️</div>
+    <div>
+      <h1>Arquitetura — Agente de IA Corporativo</h1>
+      <p>Alura Corp · <span style="color:var(--oci)">☁️ 100% na Oracle Cloud Infrastructure (OCI)</span></p>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="toolbar">
+    <button id="btn-theme" class="theme-btn" title="Alternar tema">🌗</button>
+    <button id="btn-out" title="Diminuir zoom">−</button>
+    <span class="zoom-pct" id="zoom-pct">100%</span>
+    <button id="btn-in" title="Aumentar zoom">+</button>
+    <button id="btn-reset" title="Resetar visão">⤢</button>
+  </div>
+</header>
+<main>
+  <svg id="canvas" viewBox="0 0 2420 1200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="11" markerHeight="11" refX="8.3" refY="4" orient="auto">
+        <path d="M0,0 L9,4 L0,8 Z" fill="context-stroke"></path>
+      </marker>
+      <pattern id="grade" width="26" height="26" patternUnits="userSpaceOnUse">
+        <circle cx="1.4" cy="1.4" r="1.4" fill="var(--border)"></circle>
+      </pattern>
+    </defs>
+    <rect x="-2000" y="-2000" width="6000" height="6000" fill="url(#grade)"></rect>
+    <g id="world"></g>
+  </svg>
+  <aside id="panel"></aside>
+</main>
+
+<script>
+const GRUPOS = {
+  fonte:    { nome: "Fonte de dados",              icone: "📁" },
+  n8n:      { nome: "N8N (orquestração)",           icone: "🧩" },
+  pipeline: { nome: "Pipeline RAG",                 icone: "⚙️" },
+  ia:       { nome: "IA externa",                   icone: "🤖" },
+  dados:    { nome: "Persistência",                 icone: "🗄️" },
+  obs:      { nome: "Observabilidade",               icone: "📈" },
+  infra:    { nome: "Infraestrutura & Deploy",       icone: "🛠️" },
+};
+
+const NODES = [
+  { id: "docs", grupo: "fonte", x: 40, y: 70, w: 220, h: 84, icone: "📁", label: "docs/", sub: "corpus + catalogo.csv",
+    desc: "Documentos internos versionados no Git (RH, Financeiro, Jurídico, Operacional, Marketing, Dados, Qualidade, Comunicação). Cada categoria tem uma área responsável e um status de curadoria registrado em catalogo.csv." },
+  { id: "github", grupo: "fonte", x: 360, y: 70, w: 220, h: 84, icone: "🐙", label: "GitHub", sub: "push em docs/**",
+    desc: "Qualquer push que toque em docs/ dispara o webhook de reindexação — ninguém precisa rodar nada manualmente pra base vetorial se atualizar." },
+  { id: "wf-reindex", grupo: "n8n", oci: "compute", x: 700, y: 60, w: 240, h: 100, icone: "🧩", label: "N8N · Reindexação", sub: "webhook /agente-reindex",
+    desc: "Recebe o payload do GitHub, valida um token compartilhado (GITHUB_WEBHOOK_TOKEN), extrai só os arquivos de docs/ alterados e chama o indexer arquivo por arquivo. Responde antes de processar, pra não expirar em pushes grandes." },
+  { id: "indexer", grupo: "pipeline", oci: "compute", x: 1060, y: 70, w: 220, h: 84, icone: "⚙️", label: "indexer", sub: ":8040 · /reindex /remover",
+    desc: "Reindexação incremental por arquivo. Usado tanto pelo webhook de push quanto por scripts/index_corpus.py (reindexação em lote) — a mesma lógica nunca diverge entre os dois caminhos." },
+  { id: "document-parser", grupo: "pipeline", oci: "compute", x: 1400, y: 70, w: 220, h: 84, icone: "⚙️", label: "document-parser", sub: ":8000 · extrai + chunka",
+    desc: "Extrai, limpa e divide em chunks os 8 formatos suportados. Cacheia catalogo.csv em memória — precisa de POST /catalogo/recarregar quando o CSV muda fora do pipeline de push." },
+
+  { id: "colaborador", grupo: "fonte", x: 40, y: 340, w: 220, h: 84, icone: "🧑", label: "Colaborador", sub: "usuário interno",
+    desc: "Quem faz a pergunta no chat. Digita o nome uma vez (validado por IA) e ele acompanha cada pergunta pro histórico e pros traces de observabilidade." },
+  { id: "chat-page", grupo: "n8n", oci: "compute", x: 360, y: 340, w: 220, h: 84, icone: "💬", label: "chat-page (nginx)", sub: "chat-one-ai.wslabsapps.com.br",
+    desc: "Front-end estático servido por um container próprio (nginx), fora do N8N — evita depender de sincronização manual pro workflow. Chama os webhooks do N8N por URL absoluta." },
+  { id: "legacy-page", grupo: "n8n", muted: true, oci: "compute", x: 360, y: 480, w: 210, h: 60, icone: "🕸️", label: "N8N · Página (legado)", sub: "n8n-prod/webhook/agente",
+    desc: "Rota antiga: a mesma página era servida direto por um node 'Respond to Webhook' dentro do N8N. Ainda funciona, mas ficou redundante desde que o chat-page (container dedicado) entrou no ar." },
+  { id: "validar-nome", grupo: "n8n", oci: "compute", x: 700, y: 470, w: 240, h: 84, icone: "🧩", label: "N8N · Validar Nome", sub: "webhook /agente-validar-nome",
+    desc: "Antes de liberar o chat, envia o nome digitado pra um Basic LLM Chain que classifica SIM/NAO: é um nome de pessoa plausível? Recusa gibberish, frases e xingamentos. Falha aberta (deixa passar) se a própria validação der erro de infra." },
+  { id: "cohere-api", grupo: "ia", x: 700, y: 650, w: 240, h: 84, icone: "🤖", label: "Cohere API", sub: "modelo de chat",
+    desc: "Modelo usado pelo AI Agent (raciocínio + reformulação de perguntas de continuação) e pela validação de nome. Credencial e integração separadas do Cohere hospedado dentro da OCI Generative AI." },
+  { id: "ai-agent", grupo: "n8n", oci: "compute", x: 1060, y: 330, w: 240, h: 100, icone: "🧩", label: "N8N · AI Agent", sub: "webhook /agente-perguntar",
+    desc: "AI Agent com memória de conversa. Tem uma única ferramenta — o answer-generator inteiro — e só decide quando chamá-la e como reformular perguntas de continuação. Repassa a resposta da ferramenta sem reescrever, pra nunca corromper fontes/citações já validadas." },
+  { id: "redis-memoria", grupo: "n8n", oci: "compute", x: 1060, y: 480, w: 220, h: 84, icone: "🧠", label: "n8n_redis", sub: "memória de conversa",
+    desc: "Histórico de conversa chaveado pelo sessao_id da página, com janela de 12 mensagens — permite perguntas de continuação como 'e pra estagiário?'." },
+  { id: "answer-generator", grupo: "pipeline", oci: "compute", x: 1400, y: 340, w: 220, h: 84, icone: "⚙️", label: "answer-generator", sub: ":8030 · /answer /feedback",
+    desc: "Gera a resposta citando fonte, controla alucinação com um limiar de confiança, e registra histórico + feedback do colaborador na tabela interacoes." },
+  { id: "retriever", grupo: "pipeline", oci: "compute", x: 1740, y: 430, w: 220, h: 84, icone: "⚙️", label: "retriever", sub: ":8020 · busca + rerank",
+    desc: "Busca vetorial com filtro de metadados (ex: só documentos 'Oficial vigente'), rerank e montagem do contexto final pro answer-generator." },
+  { id: "oci-adapter", grupo: "pipeline", oci: "compute", x: 1740, y: 180, w: 240, h: 84, icone: "⚙️", label: "oci-genai-adapter", sub: ":8010 · shim OpenAI-compatible",
+    desc: "Fachada compatível com a API da OpenAI na frente da OCI Generative AI. Autentica via Instance Principal — não existe chave de API pra vazar." },
+  { id: "oci-genai", grupo: "ia", oci: "managed", x: 2080, y: 180, w: 240, h: 84, icone: "🤖", label: "OCI Generative AI", sub: "Llama 3.3 70B · Cohere embed/rerank",
+    desc: "Serviço gerenciado da Oracle Cloud. Só é alcançado pelo oci-genai-adapter — nenhum outro serviço fala com ele diretamente." },
+  { id: "rag-postgres", grupo: "dados", oci: "compute", x: 2080, y: 430, w: 240, h: 100, icone: "🗄️", label: "rag-postgres", sub: ":5432 · pgvector",
+    desc: "Postgres com pgvector — índice HNSW dos chunks vetorizados e a tabela interacoes (histórico/auditoria de cada pergunta respondida, incluindo feedback)." },
+
+  { id: "otel-lgtm", grupo: "obs", oci: "compute", x: 1060, y: 820, w: 220, h: 84, icone: "📈", label: "otel-lgtm", sub: "collector → Tempo + Loki",
+    desc: "Recebe traces e logs via OTLP dos 5 serviços FastAPI. Traces distribuídos atravessam answer-generator → retriever → oci-genai-adapter; logs correlacionados por trace_id." },
+  { id: "grafana", grupo: "obs", oci: "compute", x: 1400, y: 820, w: 220, h: 84, icone: "📊", label: "Grafana", sub: "127.0.0.1:3000 (não público)",
+    desc: "Visualização de traces/logs. Cada pergunta carrega o nome do colaborador como atributo (enduser.id) — dá pra ir de um log de erro direto pro trace da requisição que o gerou." },
+
+  { id: "komodo", grupo: "infra", oci: "compute", x: 360, y: 1020, w: 220, h: 84, icone: "🛠️", label: "Komodo", sub: "GitOps · wslabs-stacks",
+    desc: "Orquestrador que gerencia todo o docker-compose deste projeto via Git (repo privado wslabs-stacks). Todos os nós dos grupos Fonte, N8N, Pipeline e Persistência rodam como containers desse stack." },
+  { id: "cloudflare", grupo: "infra", x: 700, y: 1020, w: 240, h: 84, icone: "☁️", label: "Cloudflare Tunnel", sub: "expõe as rotas públicas",
+    desc: "Única forma de tráfego externo chegar nos containers — nenhum deles publica porta direto no host. Rotas geridas no painel Zero Trust, não em arquivo de config local." },
+  { id: "oci-compute", grupo: "infra", x: 1060, y: 1020, w: 220, h: 84, icone: "🖥️", label: "OCI Compute", sub: "instância única · N8N-PROD",
+    desc: "Uma única instância OCI roda tudo (sem OKE) — o volume de um agente de conhecimento interno não justifica cluster de contêineres." },
+];
+
+const EDGES = [
+  ["docs","github","push","main"],
+  ["github","wf-reindex","webhook + token","main"],
+  ["wf-reindex","indexer","POST /reindex ou /remover","main"],
+  ["indexer","document-parser","extrair + chunk","main"],
+  ["indexer","oci-adapter","gerar embeddings","main"],
+  ["indexer","rag-postgres","grava vetores","main"],
+  ["wf-reindex","document-parser","recarregar catálogo (se catalogo.csv mudou)","secondary"],
+  ["colaborador","chat-page","abre a página","main"],
+  ["cloudflare","chat-page","chat-one-ai.wslabsapps.com.br","secondary"],
+  ["cloudflare","legacy-page","rota legada","secondary"],
+  ["chat-page","validar-nome","valida nome antes de liberar o chat","main"],
+  ["validar-nome","cohere-api","classifica: é um nome?","main"],
+  ["chat-page","ai-agent","POST /agente-perguntar","main"],
+  ["ai-agent","cohere-api","raciocínio + reformulação","main"],
+  ["ai-agent","redis-memoria","histórico por sessão","main"],
+  ["ai-agent","answer-generator","tool: consultar_base_de_conhecimento","main"],
+  ["answer-generator","retriever","busca contexto","main"],
+  ["retriever","oci-adapter","embed pergunta + rerank","main"],
+  ["oci-adapter","oci-genai","Instance Principal","main"],
+  ["retriever","rag-postgres","busca vetorial + filtro metadados","main"],
+  ["answer-generator","rag-postgres","grava em interacoes","main"],
+  ["chat-page","answer-generator","👍 👎 POST /agente-feedback","secondary"],
+  ["document-parser","otel-lgtm","traces + logs (OTLP)","secondary"],
+  ["oci-adapter","otel-lgtm","traces + logs (OTLP)","secondary"],
+  ["retriever","otel-lgtm","traces + logs (OTLP)","secondary"],
+  ["answer-generator","otel-lgtm","traces + logs (OTLP)","secondary"],
+  ["indexer","otel-lgtm","traces + logs (OTLP)","secondary"],
+  ["otel-lgtm","grafana","Tempo + Loki","main"],
+  ["komodo","oci-compute","roda em","secondary"],
+  ["cloudflare","oci-compute","túnel para","secondary"],
+  ["cloudflare","komodo","expõe komodo-prod","secondary"],
+];
+
+const BANDS = [
+  { label: "Atualização da base de conhecimento (reindexação)", x: 20, y: 40, w: 1640, h: 180 },
+  { label: "Conversa do colaborador", x: 20, y: 300, w: 1640, h: 460 },
+  { label: "IA externa & persistência (compartilhado)", x: 1700, y: 140, w: 660, h: 440 },
+  { label: "Observabilidade", x: 1020, y: 780, w: 640, h: 170 },
+  { label: "Infraestrutura & deploy", x: 320, y: 980, w: 1000, h: 170 },
+];
+
+const NS = "http://www.w3.org/2000/svg";
+const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+const svg = document.getElementById("canvas");
+const world = document.getElementById("world");
+const panel = document.getElementById("panel");
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+// Cada aresta sai/entra por um lado do bloco (direita/esquerda/cima/baixo).
+// Quando varios blocos convergem no mesmo lado do mesmo no, distribuir os
+// pontos ao longo do lado (em vez de sempre no centro) evita que as setas se
+// empilhem exatamente no mesmo pixel e pareçam "tremer" quando cruzam outras.
+function ladoDominante(a, b) {
+  const dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? { origem: "right", destino: "left" } : { origem: "left", destino: "right" };
+  return dy >= 0 ? { origem: "bottom", destino: "top" } : { origem: "top", destino: "bottom" };
+}
+
+function pontoNoLado(n, lado, frac) {
+  if (lado === "right") return { x: n.x + n.w, y: n.y + frac * n.h };
+  if (lado === "left") return { x: n.x, y: n.y + frac * n.h };
+  if (lado === "top") return { x: n.x + frac * n.w, y: n.y };
+  return { x: n.x + frac * n.w, y: n.y + n.h };
+}
+
+const infoArestas = EDGES.map(([from, to, label, kind]) => {
+  const { origem, destino } = ladoDominante(byId[from], byId[to]);
+  return { from, to, label, kind, origem, destino, fracOrigem: 0.5, fracDestino: 0.5 };
+});
+
+// agrupa por (no + lado) e reparte fracoes uniformemente, ordenando pela
+// posicao da outra ponta pra minimizar cruzamentos entre setas do mesmo grupo
+const gruposAncora = {};
+infoArestas.forEach((e, i) => {
+  (gruposAncora[e.from + "|" + e.origem] ||= []).push({ i, papel: "origem" });
+  (gruposAncora[e.to + "|" + e.destino] ||= []).push({ i, papel: "destino" });
+});
+for (const chave in gruposAncora) {
+  const [noId, lado] = chave.split("|");
+  const lista = gruposAncora[chave];
+  const eixoX = lado === "top" || lado === "bottom";
+  lista.sort((p, q) => {
+    const ep = infoArestas[p.i], eq = infoArestas[q.i];
+    const outroP = byId[p.papel === "origem" ? ep.to : ep.from];
+    const outroQ = byId[q.papel === "origem" ? eq.to : eq.from];
+    const vp = eixoX ? outroP.x + outroP.w / 2 : outroP.y + outroP.h / 2;
+    const vq = eixoX ? outroQ.x + outroQ.w / 2 : outroQ.y + outroQ.h / 2;
+    return vp - vq;
+  });
+  lista.forEach((item, idx) => {
+    const frac = (idx + 1) / (lista.length + 1);
+    if (item.papel === "origem") infoArestas[item.i].fracOrigem = frac;
+    else infoArestas[item.i].fracDestino = frac;
+  });
+}
+
+// controle sempre projetado pra fora do bloco, na direcao perpendicular ao
+// lado de saida/chegada - garante que a curva sempre "arranca" reta do bloco
+// em vez de já entortar no ponto de ancoragem (que e o que deixava algumas
+// setas tortas quando o ponto ficava deslocado do centro do lado)
+function pathAncorado(e) {
+  const a = byId[e.from], b = byId[e.to];
+  const p1 = pontoNoLado(a, e.origem, e.fracOrigem);
+  const p2 = pontoNoLado(b, e.destino, e.fracDestino);
+  let c1, c2;
+  if (e.origem === "right" || e.origem === "left") {
+    const off = Math.max(60, Math.abs(p2.x - p1.x) * 0.45);
+    const sOrigem = e.origem === "right" ? 1 : -1;
+    const sDestino = e.destino === "right" ? 1 : -1;
+    c1 = { x: p1.x + off * sOrigem, y: p1.y };
+    c2 = { x: p2.x + off * sDestino, y: p2.y };
+  } else {
+    const off = Math.max(60, Math.abs(p2.y - p1.y) * 0.45);
+    const sOrigem = e.origem === "bottom" ? 1 : -1;
+    const sDestino = e.destino === "bottom" ? 1 : -1;
+    c1 = { x: p1.x, y: p1.y + off * sOrigem };
+    c2 = { x: p2.x, y: p2.y + off * sDestino };
+  }
+  return `M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
+}
+
+// bandas (fundo)
+for (const b of BANDS) {
+  el("rect", { class: "band-rect", x: b.x, y: b.y, width: b.w, height: b.h }, world);
+  el("text", { class: "band-label", x: b.x + 16, y: b.y + 24 }, world).textContent = b.label;
+}
+
+// arestas
+const edgeEls = [];
+for (const e of infoArestas) {
+  const path = el("path", {
+    class: "edge" + (e.kind === "secondary" ? " secondary" : ""), d: pathAncorado(e),
+    style: `color: var(--g-${byId[e.from].grupo})`,
+  }, world);
+  el("title", {}, path).textContent = `${byId[e.from].label} → ${byId[e.to].label}: ${e.label}`;
+  edgeEls.push({ from: e.from, to: e.to, label: e.label, path });
+}
+
+// nos
+const nodeEls = {};
+for (const n of NODES) {
+  const g = el("g", { class: "node entrando" + (n.muted ? " muted" : ""), "data-id": n.id }, world);
+  el("rect", {
+    class: "node-rect", x: n.x, y: n.y, width: n.w, height: n.h,
+    fill: `var(--g-${n.grupo}-bg)`, stroke: `var(--g-${n.grupo})`,
+  }, g);
+  el("rect", { class: "icon-badge", x: n.x + 14, y: n.y + 14, width: 30, height: 30, fill: `var(--g-${n.grupo})` }, g);
+  el("text", { class: "node-icon", x: n.x + 29, y: n.y + 30 }, g).textContent = n.icone;
+  el("text", { class: "node-label", x: n.x + 56, y: n.y + 33 }, g).textContent = n.label;
+  el("text", { class: "node-sub", x: n.x + 18, y: n.y + 58 }, g).textContent = n.sub;
+  if (n.oci) {
+    const badge = el("g", { class: "oci-badge" }, g);
+    el("circle", { cx: n.x + n.w - 11, cy: n.y + n.h - 11, r: 10 }, badge);
+    el("text", { x: n.x + n.w - 11, y: n.y + n.h - 10 }, badge).textContent = "☁️";
+    el("title", {}, badge).textContent = n.oci === "managed"
+      ? "Serviço gerenciado da Oracle Cloud (fora da instância Compute)"
+      : "Roda na instância OCI Compute (N8N-PROD)";
+  }
+  g.addEventListener("click", (ev) => { ev.stopPropagation(); selecionar(n.id); });
+  nodeEls[n.id] = g;
+}
+// anima a entrada dos blocos em leve cascata, depois libera a classe (evita reter transform em blocos parados)
+NODES.forEach((n, i) => {
+  setTimeout(() => nodeEls[n.id].classList.remove("entrando"), 40 + i * 18);
+});
+
+function limparSelecao() {
+  document.querySelectorAll(".node.hi").forEach(x => x.classList.remove("hi"));
+  document.querySelectorAll(".node.dim").forEach(x => x.classList.remove("dim"));
+  document.querySelectorAll(".edge.hi").forEach(x => x.classList.remove("hi"));
+  document.querySelectorAll(".edge.dim").forEach(x => x.classList.remove("dim"));
+}
+
+function selecionar(id) {
+  const n = byId[id];
+  limparSelecao();
+  const conectadas = edgeEls.filter(e => e.from === id || e.to === id);
+  const idsVizinhos = new Set([id]);
+  conectadas.forEach(e => { idsVizinhos.add(e.from); idsVizinhos.add(e.to); });
+
+  for (const nid in nodeEls) {
+    if (!idsVizinhos.has(nid)) nodeEls[nid].classList.add("dim");
+  }
+  nodeEls[id].classList.add("hi");
+
+  edgeEls.forEach(e => {
+    if (e.from === id || e.to === id) e.path.classList.add("hi");
+    else e.path.classList.add("dim");
+  });
+
+  const grupo = GRUPOS[n.grupo];
+  const conexoesHtml = conectadas.map(e => {
+    const saindo = e.from === id;
+    const outro = byId[saindo ? e.to : e.from];
+    return `<li><span class="arrow">${saindo ? "→" : "←"}</span><strong>${outro.label}</strong><br><span style="color:var(--muted)">${e.label}</span></li>`;
+  }).join("");
+
+  const ociHtml = n.oci
+    ? `<div class="oci-note">☁️ ${n.oci === "managed" ? "Serviço gerenciado da Oracle Cloud (fora da instância Compute)" : "Roda na instância OCI Compute (N8N-PROD)"}</div>`
+    : "";
+
+  panel.innerHTML = `
+    <div class="panel-head"><h2>${n.icone} ${n.label}</h2><button id="btn-close" title="Fechar">✕</button></div>
+    <div class="tag" style="background:var(--g-${n.grupo}-bg);color:var(--g-${n.grupo})">${grupo.icone} ${grupo.nome}</div>
+    <div class="sub">${n.sub}</div>
+    ${ociHtml}
+    <p>${n.desc}</p>
+    <div class="conexoes"><h3>Conexões (${conectadas.length})</h3><ul>${conexoesHtml}</ul></div>
+  `;
+}
+
+function mostrarIntro() {
+  limparSelecao();
+  const legenda = Object.entries(GRUPOS).map(([k, g]) =>
+    `<div><span class="dot" style="background:var(--g-${k})"></span>${g.icone} ${g.nome}</div>`
+  ).join("");
+  panel.innerHTML = `
+    <h2>🗺️ Como ler este mapa</h2>
+    <p>Cada bloco é uma peça real da infraestrutura do agente — clique num bloco pra ver o que ele faz e com quem ele conversa. Arraste o fundo pra mover, use a roda do mouse (ou os botões no topo) pra dar zoom.</p>
+    <div class="oci-note">☁️ Todo o pipeline (N8N, os 5 microsserviços, observabilidade e o próprio Komodo) roda numa única instância Oracle Cloud (OCI Compute) — os blocos com esse selo mostram exatamente quais.</div>
+    <div class="intro-legend">${legenda}</div>
+    <div class="hint">Linhas contínuas são o fluxo principal de dados; linhas tracejadas são conexões secundárias (observabilidade, rotas legadas, feedback). Use os chips no topo pra esconder grupos inteiros.</div>
+  `;
+}
+mostrarIntro();
+panel.addEventListener("click", (ev) => { if (ev.target.closest("#btn-close")) mostrarIntro(); });
+svg.addEventListener("click", (ev) => {
+  const t = ev.target;
+  if (t === svg || t.classList.contains("band-rect") || t.classList.contains("band-label")) mostrarIntro();
+});
+
+// chips de filtro por grupo
+const chipsEl = document.getElementById("chips");
+const gruposOcultos = new Set();
+for (const k in GRUPOS) {
+  const chip = document.createElement("div");
+  chip.className = "chip";
+  chip.innerHTML = `<span class="dot" style="background:var(--g-${k})"></span>${GRUPOS[k].nome}`;
+  chip.addEventListener("click", () => {
+    if (gruposOcultos.has(k)) gruposOcultos.delete(k); else gruposOcultos.add(k);
+    chip.classList.toggle("off", gruposOcultos.has(k));
+    aplicarFiltro();
+  });
+  chipsEl.appendChild(chip);
+}
+function aplicarFiltro() {
+  for (const n of NODES) {
+    const escondido = gruposOcultos.has(n.grupo);
+    nodeEls[n.id].style.display = escondido ? "none" : "";
+  }
+  edgeEls.forEach(e => {
+    const escondido = gruposOcultos.has(byId[e.from].grupo) || gruposOcultos.has(byId[e.to].grupo);
+    e.path.style.display = escondido ? "none" : "";
+  });
+}
+
+// pan e zoom
+const VIEW_INICIAL = { x: 0, y: 0, w: 2420, h: 1200 };
+let view = { ...VIEW_INICIAL };
+
+function aplicarView() {
+  svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+  document.getElementById("zoom-pct").textContent = Math.round((VIEW_INICIAL.w / view.w) * 100) + "%";
+}
+aplicarView();
+
+function zoomEm(fator, cxCliente, cyCliente) {
+  const rect = svg.getBoundingClientRect();
+  const px = (cxCliente - rect.left) / rect.width, py = (cyCliente - rect.top) / rect.height;
+  const focoX = view.x + px * view.w, focoY = view.y + py * view.h;
+  let novoW = view.w * fator, novoH = view.h * fator;
+  novoW = Math.max(300, Math.min(4200, novoW));
+  novoH = novoW * (VIEW_INICIAL.h / VIEW_INICIAL.w);
+  view = { x: focoX - px * novoW, y: focoY - py * novoH, w: novoW, h: novoH };
+  aplicarView();
+}
+
+svg.addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  zoomEm(ev.deltaY > 0 ? 1.12 : 1 / 1.12, ev.clientX, ev.clientY);
+}, { passive: false });
+
+document.getElementById("btn-in").addEventListener("click", () => {
+  const r = svg.getBoundingClientRect();
+  zoomEm(1 / 1.25, r.left + r.width / 2, r.top + r.height / 2);
+});
+document.getElementById("btn-out").addEventListener("click", () => {
+  const r = svg.getBoundingClientRect();
+  zoomEm(1.25, r.left + r.width / 2, r.top + r.height / 2);
+});
+document.getElementById("btn-reset").addEventListener("click", () => { view = { ...VIEW_INICIAL }; aplicarView(); });
+
+// pan via pointer events (mouse, touch, caneta) + pinch-zoom com 2 dedos
+const pointers = new Map();
+let arrastando = false, ultimoPan = null, distanciaPinchAnterior = null;
+
+svg.addEventListener("pointerdown", (ev) => {
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  svg.setPointerCapture(ev.pointerId);
+  if (pointers.size === 1) { arrastando = true; ultimoPan = { x: ev.clientX, y: ev.clientY }; svg.classList.add("dragging"); }
+});
+svg.addEventListener("pointermove", (ev) => {
+  if (!pointers.has(ev.pointerId)) return;
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  const rect = svg.getBoundingClientRect();
+
+  if (pointers.size === 2) {
+    const pts = [...pointers.values()];
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (distanciaPinchAnterior != null) {
+      const fator = distanciaPinchAnterior / dist;
+      const midx = (pts[0].x + pts[1].x) / 2, midy = (pts[0].y + pts[1].y) / 2;
+      zoomEm(fator, midx, midy);
+    }
+    distanciaPinchAnterior = dist;
+    return;
+  }
+
+  if (arrastando && ultimoPan) {
+    const dxClient = ev.clientX - ultimoPan.x, dyClient = ev.clientY - ultimoPan.y;
+    const escala = view.w / rect.width;
+    view.x -= dxClient * escala; view.y -= dyClient * escala;
+    ultimoPan = { x: ev.clientX, y: ev.clientY };
+    aplicarView();
+  }
+});
+function soltarPointer(ev) {
+  pointers.delete(ev.pointerId);
+  if (pointers.size < 2) distanciaPinchAnterior = null;
+  if (pointers.size === 0) { arrastando = false; svg.classList.remove("dragging"); }
+}
+svg.addEventListener("pointerup", soltarPointer);
+svg.addEventListener("pointercancel", soltarPointer);
+svg.addEventListener("pointerleave", soltarPointer);
+
+window.addEventListener("keydown", (ev) => {
+  if (ev.key === "0") { view = { ...VIEW_INICIAL }; aplicarView(); }
+  if (ev.key === "+" || ev.key === "=") { const r = svg.getBoundingClientRect(); zoomEm(1/1.2, r.left+r.width/2, r.top+r.height/2); }
+  if (ev.key === "-") { const r = svg.getBoundingClientRect(); zoomEm(1.2, r.left+r.width/2, r.top+r.height/2); }
+});
+
+// tema
+const btnTema = document.getElementById("btn-theme");
+function temaAtual() { return document.documentElement.getAttribute("data-theme"); }
+function aplicarTemaSalvo() {
+  const salvo = localStorage.getItem("arquitetura_tema");
+  if (salvo) document.documentElement.setAttribute("data-theme", salvo);
+}
+btnTema.addEventListener("click", () => {
+  const prefEscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const atual = temaAtual() || (prefEscuro ? "dark" : "light");
+  const novo = atual === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", novo);
+  localStorage.setItem("arquitetura_tema", novo);
+});
+aplicarTemaSalvo();
+</script>
+</body>
+</html>
