@@ -12,8 +12,6 @@ Qualidade e Comunicação Interna (ver [`docs/CATALOGO.md`](docs/CATALOGO.md)).
 
 **Chat público**: https://chat-one-ia.wslabsapps.com.br/
 
-**Arquitetura**: https://one-ai-arquitetura.wslabsapps.com.br/
-
 Rodando de verdade na OCI (não é print estático) — pergunte algo como *"quantos dias de
 descanso remunerado eu tenho por ano?"* ou *"qual o e-mail do jurídico?"*.
 
@@ -26,6 +24,11 @@ em [`docs/REGISTRO_EXECUCAO.md`](docs/REGISTRO_EXECUCAO.md))*
 
 Agente construído como uma cadeia de microsserviços Python/FastAPI, orquestrada pelo
 N8N (que também é a interface de chat), rodando na OCI:
+
+**Arquitetura**: https://one-ai-arquitetura.wslabsapps.com.br/
+
+<img width="2542" height="978" alt="image" src="https://github.com/user-attachments/assets/f96f099d-834d-4581-9c29-301fc2d2ed08" />
+
 
 ```
 docs/ (corpus + catalogo.csv)
