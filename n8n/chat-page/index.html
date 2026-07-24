@@ -3,53 +3,177 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4f6bf6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🤖</text></svg>">
 <title>Agente de IA Corporativo — Alura Corp</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; }
-  header { text-align: center; margin-bottom: 8px; }
-  .aviso { background: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 6px;
-           padding: 8px 12px; font-size: 14px; text-align: center; margin-bottom: 16px; }
-  #historico { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; min-height: 200px; }
-  .msg { padding: 10px 14px; border-radius: 10px; max-width: 85%; white-space: pre-wrap; }
-  .msg.usuario { align-self: flex-end; background: #0d6efd; color: #fff; }
-  .msg.agente { align-self: flex-start; background: #f1f1f1; color: #111; }
-  .fontes { margin-top: 8px; font-size: 12px; color: #555; border-top: 1px solid #ddd; padding-top: 6px; }
-  .fontes ul { margin: 4px 0 0; padding-left: 18px; }
-  .feedback { margin-top: 8px; display: flex; gap: 8px; }
-  .feedback button { border: none; background: none; cursor: pointer; font-size: 16px; opacity: 0.45; }
+  :root {
+    color-scheme: light dark;
+    --bg: #eef1f6;
+    --surface: #ffffff;
+    --surface-2: #f6f7f9;
+    --text: #1a1d29;
+    --muted: #6b7280;
+    --border: #e3e6ec;
+    --primary: #4f6bf6;
+    --primary-2: #7c5cff;
+    --primary-text: #ffffff;
+    --primary-ring: rgba(79, 107, 246, .18);
+    --agent-bubble: #f3f4f7;
+    --warn-bg: #fff6e0;
+    --warn-border: #f4d78b;
+    --warn-text: #7a5b06;
+    --info-bg: #eef3ff;
+    --info-border: #c8d7ff;
+    --fb-pos-bg: #d7f5df;
+    --fb-neg-bg: #fbdada;
+    --shadow: 0 10px 30px -12px rgba(20, 20, 43, .18);
+    --shadow-sm: 0 2px 6px rgba(20, 20, 43, .08);
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d14;
+      --surface: #161923;
+      --surface-2: #1d212e;
+      --text: #eef0f5;
+      --muted: #9096a8;
+      --border: #2a2f3d;
+      --primary: #6c8bff;
+      --primary-2: #9b7bff;
+      --primary-text: #ffffff;
+      --primary-ring: rgba(108, 139, 255, .25);
+      --agent-bubble: #1d212e;
+      --warn-bg: #322a10;
+      --warn-border: #5c4a12;
+      --warn-text: #f0cf7a;
+      --info-bg: #182036;
+      --info-border: #2c3b63;
+      --fb-pos-bg: #173829;
+      --fb-neg-bg: #3a1c1c;
+      --shadow: 0 10px 30px -10px rgba(0, 0, 0, .6);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, .45);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  @media (min-width: 640px) {
+    body { margin: 32px auto; border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1px solid var(--border); }
+  }
+  header { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-bottom: 18px; }
+  .brand-badge {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; box-shadow: var(--shadow-sm);
+  }
+  header h2 { margin: 2px 0 0; font-size: 19px; font-weight: 700; }
+  .brand-sub { margin: 0; font-size: 12.5px; color: var(--muted); font-weight: 500; letter-spacing: .02em; }
+  .aviso {
+    background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border);
+    border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; text-align: center; margin-bottom: 18px;
+  }
+  #historico { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; min-height: 200px; }
+  .msg {
+    position: relative; padding: 12px 16px; border-radius: 18px; max-width: 85%;
+    white-space: pre-wrap; line-height: 1.5; font-size: 14.5px; box-shadow: var(--shadow-sm);
+    animation: subir .18s ease-out;
+  }
+  @keyframes subir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.usuario { align-self: flex-end; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: var(--primary-text); border-bottom-right-radius: 6px; }
+  .msg.agente { align-self: flex-start; background: var(--agent-bubble); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+  .msg.usuario::before, .msg.agente::before {
+    display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .msg.agente::before { content: "🤖 Agente"; color: var(--muted); }
+  .msg.usuario::before { content: "Você"; color: rgba(255, 255, 255, .75); }
+  .carregando { opacity: .7; font-style: italic; animation: subir .18s ease-out, pulsar 1.4s ease-in-out infinite; }
+  @keyframes pulsar { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+  .fontes { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+  .fontes summary { cursor: pointer; font-weight: 600; color: var(--text); list-style: none; display: flex; align-items: center; gap: 6px; }
+  .fontes summary::-webkit-details-marker { display: none; }
+  .fontes summary::after { content: "▾"; margin-left: auto; font-size: 10px; transition: transform .15s; color: var(--muted); }
+  .fontes[open] summary::after { transform: rotate(180deg); }
+  .fontes ul { margin: 8px 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .fontes li { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  .feedback { margin-top: 8px; display: flex; gap: 6px; }
+  .feedback button {
+    border: none; background: var(--surface-2); cursor: pointer; font-size: 15px; opacity: .6;
+    width: 30px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    transition: opacity .15s, transform .15s, background .15s;
+  }
+  .feedback button:hover { opacity: 1; transform: scale(1.08); }
   .feedback button.marcado { opacity: 1; }
+  .feedback button[data-v="positivo"].marcado { background: var(--fb-pos-bg); }
+  .feedback button[data-v="negativo"].marcado { background: var(--fb-neg-bg); }
   form { display: flex; gap: 8px; }
-  input[type=text] { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
-  button[type=submit] { padding: 10px 16px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }
-  .carregando { opacity: 0.6; font-style: italic; }
-  .nome { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #e7f1ff;
-          border: 1px solid #b6d4fe; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px; }
-  .nome label { font-size: 14px; }
-  .nome input { flex: 1; min-width: 160px; padding: 8px; border-radius: 6px; border: 1px solid #ccc; }
-  .nome button { padding: 8px 14px; border-radius: 6px; border: none; background: #0d6efd; color: #fff; cursor: pointer; }
-  .identificacao { font-size: 13px; color: #555; text-align: right; margin-bottom: 8px; }
+  #form-pergunta { border-top: 1px solid var(--border); padding-top: 14px; position: sticky; bottom: 0; background: var(--surface); }
+  input[type=text] {
+    flex: 1; padding: 11px 15px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 14px;
+    transition: box-shadow .15s, border-color .15s;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+  button[type=submit] {
+    padding: 11px 20px; border-radius: 999px; border: none;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: var(--primary-text);
+    font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: var(--shadow-sm);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  button[type=submit]:hover { transform: translateY(-1px); }
+  button[type=submit]:active { transform: translateY(0); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .nome {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--radius-md);
+    padding: 14px 16px; margin-bottom: 18px;
+  }
+  .nome label { flex: 1 1 100%; font-size: 14px; font-weight: 600; }
+  .nome input { flex: 1; min-width: 160px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .nome input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+  .nome button { padding: 10px 18px; border-radius: 999px; border: none; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: var(--primary-text); font-weight: 600; cursor: pointer; }
+  .identificacao { font-size: 12px; color: var(--muted); text-align: right; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+  .erro-nome { flex: 1 1 100%; margin: 0; font-size: 12.5px; color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius-sm); padding: 8px 12px; }
 </style>
 </head>
 <body>
-<header><h2>🤖 Agente de IA Corporativo — Alura Corp</h2></header>
-<div class="aviso">Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>
+<header>
+  <div class="brand-badge" aria-hidden="true">🤖</div>
+  <h2>Agente de IA Corporativo</h2>
+  <p class="brand-sub">Alura Corp</p>
+</header>
+<div class="aviso">⚠️ Você está conversando com um agente de IA, não com uma pessoa. As respostas são geradas a partir dos documentos internos da empresa.</div>
 <form id="form-nome" class="nome">
   <label for="input-nome">Antes de começar, qual é o seu nome?</label>
   <input type="text" id="input-nome" placeholder="Seu nome" autocomplete="name" required maxlength="80">
-  <button type="submit">Começar</button>
+  <button type="submit">Começar →</button>
+  <p id="erro-nome" class="erro-nome" hidden></p>
 </form>
 <div id="identificacao" class="identificacao" hidden></div>
 <div id="historico"></div>
-<form id="form-pergunta">
+<form id="form-pergunta" hidden>
   <input type="text" id="input-pergunta" placeholder="Digite sua pergunta..." autocomplete="off" required>
-  <button type="submit">Enviar</button>
+  <button type="submit">Enviar ➤</button>
 </form>
 
 <script>
 const historicoEl = document.getElementById('historico');
 const form = document.getElementById('form-pergunta');
 const input = document.getElementById('input-pergunta');
+
+// pagina servida fora do N8N (container proprio); os webhooks continuam la
+const N8N_BASE_URL = 'https://n8n-prod.wslabsapps.com.br';
 
 // o N8N responde os webhooks com Content-Security-Policy "sandbox" sem
 // allow-same-origin, o que faz o browser lancar SecurityError so de tocar em
@@ -86,6 +210,8 @@ if (!sessaoId) {
 // no fallback (CSP sandbox do n8n) vale so pela sessao da pagina.
 const formNome = document.getElementById('form-nome');
 const inputNome = document.getElementById('input-nome');
+const botaoNome = formNome.querySelector('button[type=submit]');
+const erroNomeEl = document.getElementById('erro-nome');
 const identificacaoEl = document.getElementById('identificacao');
 let colaborador = TEM_LOCALSTORAGE ? (localStorage.getItem('agente_colaborador') || '') : '';
 
@@ -95,19 +221,46 @@ function aplicarNome(nome) {
   formNome.hidden = true;
   identificacaoEl.hidden = false;
   identificacaoEl.textContent = 'Conversando como: ' + nome;
+  form.hidden = false;
   input.focus();
 }
 
 if (colaborador) {
+  // nome ja validado em sessao anterior (persistido via localStorage) - nao revalida
   aplicarNome(colaborador);
 } else {
   inputNome.focus();
 }
 
-formNome.addEventListener('submit', function (ev) {
+formNome.addEventListener('submit', async function (ev) {
   ev.preventDefault();
   const nome = inputNome.value.trim();
-  if (nome) aplicarNome(nome);
+  if (!nome) return;
+  erroNomeEl.hidden = true;
+  botaoNome.disabled = true;
+  botaoNome.textContent = 'Verificando...';
+  try {
+    const resp = await fetch(N8N_BASE_URL + '/webhook/agente-validar-nome', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome: nome })
+    });
+    const dado = await resp.json();
+    if (resp.ok && dado.valido) {
+      aplicarNome(nome);
+    } else {
+      erroNomeEl.textContent = 'Isso não parece um nome. Digite seu nome pra continuar.';
+      erroNomeEl.hidden = false;
+      inputNome.focus();
+    }
+  } catch (e) {
+    // falha de rede/backend na validacao e problema nosso, nao do colaborador -
+    // deixa passar em vez de bloquear o acesso ao chat
+    aplicarNome(nome);
+  } finally {
+    botaoNome.disabled = false;
+    botaoNome.textContent = 'Começar →';
+  }
 });
 
 function adicionarMensagem(texto, tipo) {
@@ -141,7 +294,7 @@ function renderizarFontes(fontes) {
   const itens = fontes.map(function (f) {
     return '<li>' + escaparHtml(f.arquivo) + ' — ' + escaparHtml(f.categoria) + ' (' + escaparHtml(f.localizacao) + ', atualizado em ' + escaparHtml(f.ultima_atualizacao) + ')</li>';
   }).join('');
-  return '<div class="fontes"><strong>Fontes:</strong><ul>' + itens + '</ul></div>';
+  return '<details class="fontes"><summary>Fontes (' + fontes.length + ')</summary><ul>' + itens + '</ul></details>';
 }
 
 function adicionarFeedback(container, interacaoId) {
@@ -153,7 +306,7 @@ function adicionarFeedback(container, interacaoId) {
     btn.addEventListener('click', async function () {
       div.querySelectorAll('button').forEach(function (b) { b.classList.remove('marcado'); });
       btn.classList.add('marcado');
-      await fetch('/webhook/agente-feedback', {
+      await fetch(N8N_BASE_URL + '/webhook/agente-feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ interacao_id: interacaoId, avaliacao: btn.dataset.v })
@@ -176,7 +329,7 @@ form.addEventListener('submit', async function (ev) {
   const carregando = adicionarMensagem('Consultando os documentos...', 'agente carregando');
 
   try {
-    const resp = await fetch('/webhook/agente-perguntar', {
+    const resp = await fetch(N8N_BASE_URL + '/webhook/agente-perguntar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pergunta: pergunta, sessao_id: sessaoId, colaborador: colaborador })
